@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machina Analytica</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#1b1f1e;color:#e8c995;font-family:system-ui,sans-serif}
+main{max-width:1500px;margin:auto}
+h1{font-family:Georgia,serif;font-weight:normal;letter-spacing:.08em;margin:0 0 12px;font-size:clamp(20px,4.2vw,32px)}
+h2{font:600 12px ui-monospace,monospace;letter-spacing:.08em;color:#c79a56;margin:0 0 6px}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+code{background:#2a2218;border:1px solid #4a3a28;border-radius:3px;padding:0 4px;color:#f6dfae;font-size:.92em}
+pre{margin:6px 0;background:#120f0b;border:1px solid #4a3a28;border-radius:5px;padding:8px 10px;color:#f6dfae;font-size:13px;line-height:1.45;overflow:auto;white-space:pre}
+.frame{border:1px solid #806344;border-radius:9px;overflow:hidden;background:#111514}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;background:#292722;color:#e8c995;font:12px ui-monospace,monospace;letter-spacing:.04em}
+#opline{min-height:118px;padding:8px 12px 12px;background:#1d1810;color:#f0dcb0;font-size:15px;line-height:1.45;border-bottom:1px solid #4a3a28}
+#opline .cardline{color:#ffd25a;margin-bottom:3px}
+#opline div+div{margin-top:3px}
+@media (max-width:700px){#opline{font-size:14px;min-height:190px}}
+button,select,input[type=text],textarea{font-family:inherit}
+button{border:1px solid #99764b;border-radius:5px;background:#38352e;color:#edcf9c;padding:9px 13px;font-size:12px;font-weight:600;cursor:pointer;user-select:none;-webkit-user-select:none}
+button:active,button.on{background:#806344;color:#fff}
+button:disabled{opacity:.4;cursor:default}
+select,input[type=text]{background:#38352e;color:#edcf9c;border:1px solid #99764b;border-radius:5px;padding:8px;font-size:13px;max-width:100%}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.lab{font:11px ui-monospace,monospace;color:#b9b2a4;letter-spacing:.04em}
+.tabs button{padding:9px 14px}.tabs button.cur{background:#806344;color:#fff}
+.levels button{min-width:46px;padding:8px 10px}.levels button.cur{background:#806344;color:#fff}.levels button.done::after{content:" \2713"}
+.panel{border:1px solid #6d5434;border-radius:7px;background:#17130f;padding:10px 14px;margin:10px 0;line-height:1.6;font-size:15px;color:#e6d3a6}
+.panel h3{margin:0 0 6px;font:600 16px Georgia,serif;letter-spacing:.04em;color:#edcf9c}
+.panel p{margin:.5em 0}.panel ul,.panel ol{margin:.5em 0;padding-left:1.3em}.panel li{margin:.35em 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{font:12px ui-monospace,monospace;background:#2a2218;border:1px solid #6d5434;border-radius:4px;padding:3px 7px;color:#f0dcb0}
+.msg{min-height:22px;font-size:14px;color:#eac27f;margin:6px 0;line-height:1.45}.msg.err{color:#e8886a}.msg.ok{color:#9fd08a}
+.hint{color:#9fd0e0;font-size:14px;margin:6px 0;line-height:1.5}
+.note{font-size:12px;color:#b9b2a4;line-height:1.55}
+.vol{display:flex;align-items:center;gap:6px;font:11px ui-monospace,monospace;color:#b9b2a4}
+.vol input{accent-color:#c79a56;width:130px}
+input:focus,select:focus,textarea:focus,summary:focus,button:focus-visible,#cr:focus-visible{outline:2px solid #c79a56}
+.stars{color:#ffd25a;letter-spacing:2px}
+/* editor */
+.ed{display:flex;border:1px solid #6d5434;border-radius:6px;background:#120f0b;overflow:hidden}
+#gut{margin:0;padding:8px 6px 8px 8px;border:0;border-radius:0;background:#1a140d;color:#7d6a49;text-align:right;font-size:13px;line-height:1.45;overflow:hidden;min-width:32px;user-select:none;-webkit-user-select:none}
+#prog{flex:1;min-width:0;height:230px;resize:vertical;border:0;background:transparent;color:#f6dfae;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:8px;white-space:pre;overflow:auto;tab-size:4}
+@media (max-width:700px){#prog{font-size:16px}#gut{font-size:16px}}
+main.t #prog{height:130px}
+#errs{font-size:13px;color:#e8886a;margin:4px 0;line-height:1.45}
+#initline{margin:6px 0;font-size:13px;color:#d9c79a}
+#initin{width:min(100%,340px)}
+/* macchina */
+#machine{container-type:inline-size}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+.box{align-self:start;border:1px solid #4a3a28;border-radius:7px;background:#17130f;padding:8px 10px;min-width:0;transition:box-shadow .2s,outline-color .2s}
+.hl{outline:3px solid #ffd25a;box-shadow:0 0 16px #ffd25a}
+@container (min-width:820px){.mgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+#deck{max-height:250px;overflow:auto;font:13px ui-monospace,monospace;border:1px solid #3a2e1e;border-radius:4px;background:#120f0b}
+.dk{display:flex;gap:8px;align-items:baseline;padding:2px 8px;border-left:4px solid transparent;color:#d9c79a;min-width:0}
+.dk i{font-style:normal;color:#7d6a49;min-width:28px;text-align:right}
+.dk code{background:none;border:0;padding:0;font-size:13px;color:inherit}
+.dk small{color:#8fb7c4;font:11px ui-monospace,monospace}
+.dk.lb{color:#8a7a58;font-style:italic;padding:0 8px 0 44px}
+.dk.next{background:#2a2110;border-left-color:#ffd25a;color:#ffe3a0}
+.dk{position:relative}.dk.next::before{content:"\25B6";color:#ffd25a;font-size:10px;position:absolute;left:-1px;top:4px}
+.dk.run{background:#4a3a14;border-left-color:#6fd6ff;color:#fff}
+.dkempty{padding:8px;color:#8a7a58;font-size:13px}
+.mill{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.mill{grid-template-columns:minmax(0,1fr)}}
+.plate{border:1px solid #6d5434;border-radius:5px;background:#201910;padding:4px 7px;min-width:0}
+.plate small{display:block;font:10px ui-monospace,monospace;color:#a8885a;letter-spacing:.04em}
+.plate span{display:block;font:13px/1.35 ui-monospace,monospace;color:#f6dfae;overflow-wrap:anywhere;min-height:1.35em}
+.plate.flash,.cell.flash,#paper.flash,#bellb.flash{animation:fl .6s}
+@keyframes fl{0%{background:#7a5a1c;box-shadow:0 0 12px #ffd25a}100%{}}
+#millmid{display:flex;gap:12px;align-items:center;justify-content:center;margin:8px 0;flex-wrap:wrap}
+#opsym{font:700 26px Georgia,serif;color:#ffd25a;min-width:34px;text-align:center;border:1px solid #6d5434;border-radius:5px;background:#201910;padding:0 8px}
+#lever{display:flex;align-items:center;gap:7px;font:11px ui-monospace,monospace;color:#b9b2a4;letter-spacing:.04em}
+#lever i{display:inline-block;width:16px;height:16px;border-radius:50%;background:#3a2a1a;border:2px solid #806344}
+#lever.on{color:#ffd25a}#lever.on i{background:#ffd25a;box-shadow:0 0 12px #ffd25a}
+#store{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+.cell{position:relative;padding:11px 1px 2px;min-width:0;height:36px;border-radius:3px;border:1px solid #3a2e1e;background:#120f0b;color:#8a7a58;font:10px ui-monospace,monospace;text-align:center;overflow:hidden;white-space:nowrap}
+.cell b{position:absolute;left:2px;top:1px;font-size:8px;font-weight:400;color:#6a5a3a}
+.cell.nz{background:#2a2110;color:#ffe3a0;border-color:#6d5434}
+.cell.sel{outline:2px solid #6fd6ff}
+#insp{font:13px ui-monospace,monospace;color:#d9c79a;margin-top:6px;overflow-wrap:anywhere;min-height:2.7em}
+#paper{height:140px;overflow:auto;background:#f1e7c8;color:#2a1a08;border-radius:3px;border-top:8px solid #2a2218;box-shadow:inset 0 6px 6px -4px rgba(0,0,0,.5);padding:4px 8px;font:13px/1.4 ui-monospace,monospace}
+#paper div{overflow-wrap:anywhere;text-align:right;border-bottom:1px dotted #bba878}
+#bellb{margin-top:6px;font:11px ui-monospace,monospace;color:#b9b2a4;padding:2px 4px;border-radius:4px}
+.tok{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:#ffd25a;color:#2a1a08;font:700 12px ui-monospace,monospace;padding:2px 8px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.5);white-space:nowrap}
+/* tutorial / pannello laterale */
+#side .dots{display:flex;gap:5px;margin:6px 0}
+#side .dots i{width:9px;height:9px;border-radius:50%;background:#3a2a1a;border:1px solid #806344}
+#side .dots i.cur{background:#ffd25a}
+.parts li{cursor:pointer;border-radius:4px;padding:2px 4px}
+.parts li:hover,.parts li.hl{background:#2a2110}
+main.two #stage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:1100px){main.two #stage{grid-template-columns:420px minmax(0,1fr)}main.two #side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;margin:0}}
+/* repertorio */
+#refview .it{border:1px solid #6d5434;border-radius:7px;background:#17130f;padding:10px 14px;margin:10px 0;scroll-margin-top:10px}
+#refview .it h3{margin:0 0 4px;font:600 17px Georgia,serif;color:#edcf9c}
+#refview .it h3 code{font-size:15px}
+#refview .it h4{margin:10px 0 2px;font:600 11px ui-monospace,monospace;letter-spacing:.08em;color:#c79a56}
+#refview p{margin:.3em 0;line-height:1.6;font-size:15px;color:#e6d3a6}
+#refview table{border-collapse:collapse;font-size:13px;width:100%;margin:8px 0}
+#refview td,#refview th{border:1px solid #4a3a28;padding:4px 8px;text-align:left;vertical-align:top}
+#refview th{background:#211a12;color:#c79a56;font:600 11px ui-monospace,monospace}
+#refview td a{color:#9fd0e0}
+.tbl{overflow:auto}
+#refq{width:min(100%,360px)}
+[hidden]{display:none!important}
+.footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:10px;border-top:1px solid #806344;font:11px Georgia,serif;letter-spacing:.14em;color:#a8885a}
+</style>
+</head>
+<body>
+<main class="two" id="main">
+<h1>MACHINA ANALYTICA</h1>
+<div class="row tabs" id="tabs"><button data-m="tut">TUTORIAL</button><button data-m="F">FUNZIONAMENTO</button><button data-m="P">PROGRAMMAZIONE</button><button data-m="lab">LABORATORIO</button><button data-m="ref">REPERTORIO</button></div>
+<div class="row levels" id="levels" hidden></div>
+<div id="stage">
+<aside class="panel" id="side"></aside>
+<div id="colmain">
+<div id="initline"></div>
+<div class="ed"><pre id="gut" aria-hidden="true">1</pre><textarea id="prog" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Schede del programma, una per riga" placeholder=".Scrivi qui le schede, una per riga"></textarea></div>
+<div id="errs" role="alert"></div>
+<div class="row" id="gctl"><button id="stepb">ESEGUI UNA SCHEDA</button><button id="autob">ESEGUI</button><button id="fastb">CORSA RAPIDA</button><button id="stopb">STOP</button><button id="resetb">AZZERA</button></div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<div class="frame" id="machine">
+<div class="hud"><span id="stat">&#9881; FERMA</span><span id="info">schede eseguite: 0</span></div>
+<div id="opline" aria-live="polite"></div>
+<div class="mgrid">
+<section class="box" id="deckbox"><h2>LETTORE DI SCHEDE</h2><div id="deck"></div></section>
+<section class="box" id="millbox"><h2>MULINO</h2>
+<div class="mill">
+<div class="plate" id="pA1"><small>INGRESSO CON APICE (cifre alte)</small><span>0</span></div>
+<div class="plate" id="pE1"><small>USCITA CON APICE (cifre alte)</small><span>0</span></div>
+<div class="plate" id="pA"><small>PRIMO INGRESSO</small><span>0</span></div>
+<div class="plate" id="pE"><small>USCITA</small><span>0</span></div>
+<div class="plate" id="pB"><small>SECONDO INGRESSO</small><span>0</span></div>
+</div>
+<div id="millmid"><div id="opsym" title="Operazione scelta">–</div><div id="lever"><i></i><span>LEVA DI RUN-UP: SPENTA</span></div></div></section>
+<section class="box" id="printbox"><h2>STAMPANTE E CAMPANELLO</h2><div id="paper" aria-label="Carta della stampante"></div><div id="bellb">CAMPANELLO: 0 squilli</div></section>
+<section class="box" id="storebox"><h2>MAGAZZINO (colonne 0&ndash;99)</h2><div id="store"></div><div id="insp">Tocca una colonna per vedere il numero completo.</div></section>
+
+</div></div>
+<div class="row" style="margin-top:14px">
+<button id="snd">SUONO: ON</button>
+<label class="vol">VOLUME <input type="range" id="vol" min="0" max="100" value="70" aria-label="Volume"> <span id="voldb">-</span></label>
+</div>
+<p class="note" id="sndleg"><b>Suoni.</b> Scatto breve: la macchina legge una scheda o sposta un numero. Ding acuto (come il campanello di una macchina da scrivere): scheda B, il campanello. Colpo grave: la stampante scrive (scheda P). Campana: esercizio risolto. Ronzio: errore.</p>
+</div></div>
+<div id="refview" hidden></div>
+<div class="footer"><span>OFFICINA DEGLI ENIGMI · Machina N° 011</span><span>BREVETTO MECCANICO 1.1.1 – 1894</span></div>
+</main>
+<script>
+(()=>{
+/* Nucleo della Machina Analytica: assemblatore e macchina. Numeri BigInt a 50 cifre. */
+const DIG=50,LIM=10n**50n,NCOL=100,MAXLINES=2000;
+const sgn=x=>x<0n?-1n:1n, abs=x=>x<0n?-x:x;
+const fmt=v=>v.toString();
+
+/* ---------- assemblatore ---------- */
+function assemble(text){
+  const cards=[],errors=[],labels={},pend=[];
+  const lines=String(text).split(/\r?\n/);
+  if(lines.length>MAXLINES)errors.push({line:MAXLINES+1,msg:'Troppe righe (massimo '+MAXLINES+').'});
+  lines.slice(0,MAXLINES).forEach((raw,li)=>{
+    const line=li+1;
+    let s=raw.replace(/\t/g,' ').trim();
+    if(s===''||s[0]==='.')return;
+    s=s.replace(/\s\..*$/,'').trim();              /* commento a fine riga: spazio + punto */
+    if(s==='')return;
+    const err=m=>errors.push({line,msg:m});
+    let m;
+    if((m=/^:([A-Za-z_]\w*)$/.exec(s))){
+      const nm=m[1].toLowerCase();
+      if(labels[nm]!==undefined)err('Etichetta «'+m[1]+'» già definita.');else labels[nm]=cards.length;return}
+    const add=c=>{c.line=line;c.src=s;cards.push(c)};
+    if((m=/^N\s*(\d+)\s+([+-]?\d+)$/i.exec(s))){
+      const col=+m[1],v=BigInt(m[2]);
+      if(col>=NCOL)return err('La colonna '+col+' non esiste: le colonne vanno da 0 a '+(NCOL-1)+'.');
+      if(abs(v)>=LIM)return err('Il numero ha più di '+DIG+' cifre.');
+      return add({k:'N',col,v})}
+    if(/^N/i.test(s)&&!/^N[A-Za-z]/.test(s))return err('Scheda numero non valida. Forma corretta: N<colonna> <numero>, per esempio N1 17.');
+    if((m=/^([LZS])\s*(\d+)\s*('?)$/i.exec(s))){
+      const col=+m[2];if(col>=NCOL)return err('La colonna '+col+' non esiste: le colonne vanno da 0 a '+(NCOL-1)+'.');
+      return add({k:m[1].toUpperCase(),col,pr:m[3]==="'"})}
+    if((m=/^([+\-−×xX*\/÷])$/.exec(s))){
+      const o=m[1];return add({k:'OP',op:o==='+'?'+':(o==='-'||o==='−')?'-':(o==='/'||o==='÷')?'/':'*'})}
+    if((m=/^([<>])\s*(\d+)$/.exec(s))){
+      const n=+m[2];if(n>100)return err('Lo scorrimento può essere al massimo di 100 cifre.');
+      return add({k:m[1]==='<'?'UP':'DOWN',n})}
+    if((m=/^C([FB])([+?])\s*([A-Za-z_]\w*|\d+)$/i.exec(s))){
+      const c={k:'C',dir:m[1].toUpperCase(),cond:m[2]==='?',n:0};
+      if(/^\d+$/.test(m[3]))c.n=+m[3];else{c.label=m[3].toLowerCase();pend.push(c)}
+      return add(c)}
+    if(/^[Pp]$/.test(s))return add({k:'P'});
+    if(/^[Bb]$/.test(s))return add({k:'B'});
+    if(/^[Hh]$/.test(s))return add({k:'H'});
+    err('Scheda non riconosciuta: «'+s+'».');
+  });
+  /* risoluzione etichette */
+  pend.forEach(c=>{
+    const t=labels[c.label];
+    if(t===undefined){errors.push({line:c.line,msg:'Etichetta «'+c.label+'» non definita (scrivila su una riga a parte, così: :'+c.label+').'});return}
+    const here=cards.indexOf(c);
+    if(c.dir==='F'){if(t<here+1)errors.push({line:c.line,msg:'CF salta in avanti, ma l\'etichetta «'+c.label+'» è prima di questa scheda: usa CB.'});else c.n=t-(here+1)}
+    else{if(t>here+1)errors.push({line:c.line,msg:'CB torna indietro, ma l\'etichetta «'+c.label+'» è dopo questa scheda: usa CF.'});else c.n=here+1-t}
+  });
+  /* controllo dei salti */
+  cards.forEach((c,i)=>{if(c.k==='C'){
+    const t=i+1+(c.dir==='F'?c.n:-c.n);
+    if(t<0||t>cards.length)errors.push({line:c.line,msg:'Il salto esce dal mazzo: la scheda di arrivo non esiste.'});
+    c.target=t}});
+  cards.forEach((c,i)=>c.idx=i);
+  return {cards,errors,labels};
+}
+
+/* ---------- macchina ---------- */
+class Machine{
+  constructor(cards,init){this.cards=cards;this.reset(init)}
+  reset(init){
+    this.store=new Array(NCOL).fill(0n);
+    if(init)for(const k in init)this.store[+k]=BigInt(init[k]);
+    this.A=0n;this.B=0n;this.A1=0n;this.E=0n;this.E1=0n;
+    this.lever=false;this.op=null;this.nextArg=0;this.a1set=false;this.last=null;
+    this.pc=0;this.printed=[];this.bells=0;this.halted=false;this.haltCard=false;this.error=null;this.count=0;this.touched=new Set();
+    Object.keys(init||{}).forEach(k=>this.touched.add(+k));
+  }
+  get done(){return this.halted||!!this.error||this.pc>=this.cards.length}
+  /* esegue una scheda; restituisce gli eventi per l'animazione */
+  step(){
+    if(this.done)return [];
+    const r=this.exec(this.cards[this.pc],this.pc);if(!this.error)this.pc=r.next;return r.ev;
+  }
+  /* scheda singola data a mano: non muove il lettore (i salti non hanno effetto) */
+  manual(c){if(this.error)return [];const r=this.exec(c,-1);return r.ev}
+  exec(c,pc){
+    const ev=[{t:'read',pc,card:c}];
+    this.count++;let next=pc+1;
+    const fail=msg=>{this.error=msg;ev.push({t:'error',msg})};
+    switch(c.k){
+      case 'N':this.store[c.col]=c.v;this.touched.add(c.col);ev.push({t:'num',col:c.col,val:c.v});break;
+      case 'L':case 'Z':{
+        const v=this.store[c.col];
+        if(c.pr){this.A1=v;this.a1set=true;ev.push({t:'load',col:c.col,axis:'A1',val:v,zero:c.k==='Z'})}
+        else if(this.nextArg===0){this.A=v;if(!this.a1set)this.A1=0n;this.nextArg=1;ev.push({t:'load',col:c.col,axis:'A',val:v,zero:c.k==='Z'})}
+        else{
+          if(!this.op){fail('Hai caricato il secondo numero, ma nessuna scheda operazione (+ − × ÷) è stata letta prima.');break}
+          this.B=v;ev.push({t:'load',col:c.col,axis:'B',val:v,zero:c.k==='Z'});
+          const r=this.compute();ev.push({t:'op',op:this.op,E:this.E,E1:this.E1,lever:this.lever,note:r});
+          this.nextArg=0;this.a1set=false}
+        if(c.k==='Z')this.store[c.col]=0n;
+        break}
+      case 'S':{
+        const v=c.pr?this.E1:this.E;this.store[c.col]=v;this.touched.add(c.col);
+        ev.push({t:'save',col:c.col,axis:c.pr?'E1':'E',val:v});break}
+      case 'OP':this.op=c.op;ev.push({t:'setop',op:c.op});break;
+      case 'UP':{const sg=(this.A<0n||this.A1<0n)?-1n:1n;const m=(abs(this.A1)*LIM+abs(this.A))*10n**BigInt(c.n);
+        const mm=m%(LIM*LIM);this.A=sg*(mm%LIM);this.A1=sg*(mm/LIM);ev.push({t:'shift',dir:'<',n:c.n,A:this.A,A1:this.A1});break}
+      case 'DOWN':{const sg=(this.E<0n||this.E1<0n)?-1n:1n;const m=(abs(this.E1)*LIM+abs(this.E))/10n**BigInt(c.n);
+        this.E=sg*(m%LIM);this.E1=sg*(m/LIM);ev.push({t:'shift',dir:'>',n:c.n,E:this.E,E1:this.E1});break}
+      case 'C':{
+        if(pc<0){fail('I salti funzionano solo nel mazzo di schede, non con una scheda singola.');break}
+        const taken=c.cond?this.lever:true;if(taken)next=c.target;
+        ev.push({t:'jump',cond:c.cond,taken,from:pc,to:next,lever:this.lever});break}
+      case 'P':{
+        let v;if(this.last==='pair')v=this.E1*LIM+this.E;else if(this.last==='quot')v=this.E1;else v=this.E;
+        this.printed.push(fmt(v));ev.push({t:'print',val:v});break}
+      case 'B':this.bells++;ev.push({t:'bell'});break;
+      case 'H':this.halted=true;this.haltCard=true;ev.push({t:'halt'});break;
+    }
+    return {ev,next};
+  }
+  compute(){
+    const A=this.A,B=this.B;this.lever=false;let note='';
+    if(this.op==='+'||this.op==='-'){
+      let r=this.op==='+'?A+B:A-B;
+      if(abs(r)>=LIM){this.lever=true;r=sgn(r)*(abs(r)%LIM);note='overflow'}
+      if(sgn(r)!==sgn(A))this.lever=true;
+      this.E=r;this.E1=0n;this.last='E';
+    }else if(this.op==='*'){
+      const f=A*B,s=sgn(f),m=abs(f);this.E=s*(m%LIM);this.E1=s*(m/LIM);this.last='pair';
+    }else{
+      const D=this.A1*LIM+A;
+      if(B===0n){this.lever=true;this.E=0n;this.E1=0n;note='zero'}
+      else{const q=D/B,r=D%B;if(abs(q)>=LIM){this.lever=true;note='overflow'}this.E1=sgn(q)*(abs(q)%LIM);this.E=r}
+      this.last='quot';
+    }
+    return note;
+  }
+  run(max=200000){while(!this.done&&this.count<max)this.step();if(!this.done&&!this.error)this.error='Troppe schede eseguite (limite '+max+'): forse c\'è un ciclo senza fine.';return this}
+}
+/* descrizione a parole di un evento (per la riga di testo) */
+function describe(ev,m){
+  const f=v=>fmt(v);
+  switch(ev.t){
+    case 'num':return 'Scheda numero: scrive '+f(ev.val)+' nella colonna '+ev.col+' del Magazzino.';
+    case 'load':return (ev.zero?'Scheda variabile Z: ':'Scheda variabile L: ')+'porta '+f(ev.val)+' dalla colonna '+ev.col+(ev.zero?' (che poi viene azzerata)':'')+' all\'asse di ingresso '+({A:'primo',B:'secondo',A1:'primo con apice (cifre alte)'})[ev.axis]+' del Mulino.';
+    case 'save':return 'Scheda variabile S: copia '+f(ev.val)+' dall\'asse di uscita'+(ev.axis==='E1'?' con apice':'')+' nella colonna '+ev.col+' del Magazzino.';
+    case 'setop':return 'Scheda operazione: il Mulino si prepara a '+({'+':'sommare','-':'sottrarre','*':'moltiplicare','/':'dividere'})[ev.op]+'.';
+    case 'op':return 'Arrivato il secondo numero, il Mulino calcola: uscita = '+f(ev.E)+(ev.op==='*'||ev.op==='/'?', uscita con apice = '+f(ev.E1):'')+'.'+(ev.lever?' La leva di run-up si accende.':'');
+    case 'shift':return 'Scorrimento di '+ev.n+' cifre '+(ev.dir==='<'?'verso sinistra (× 10^'+ev.n+')':'verso destra (÷ 10^'+ev.n+')')+'.';
+    case 'jump':return ev.cond?(ev.taken?'Salto condizionato: la leva è accesa, quindi il lettore salta.':'Salto condizionato: la leva è spenta, quindi il lettore prosegue.'):'Salto: il lettore si sposta.';
+    case 'print':return 'La stampante scrive '+f(ev.val)+' sulla carta.';
+    case 'bell':return 'Il campanello suona: l\'addetto deve intervenire.';
+    case 'halt':return 'Scheda di arresto: la macchina si ferma.';
+    case 'error':return ev.msg;
+    default:return '';
+  }
+}
+/* verifica di un test di esercizio: null se superato, altrimenti il motivo */
+function checkTest(prog,t,ex){
+  const a=assemble(prog);if(a.errors.length)return 'errore di assemblaggio: '+a.errors[0].msg;
+  if(ex.forbid&&a.cards.some(c=>c.k==='OP'&&ex.forbid.includes(c.op)))return 'scheda vietata';
+  const init={};for(const k in t.init)init[k]=BigInt(t.init[k]);
+  const m=new Machine(a.cards,init).run();const e=t.expect,f=[];
+  if(m.error)return m.error;
+  if(e.store)for(const c in e.store)if(m.store[+c].toString()!==e.store[c])f.push('colonna '+c+': '+m.store[+c]+' invece di '+e.store[c]);
+  if(e.mill&&e.mill.A!==undefined&&m.A.toString()!==e.mill.A)f.push('asse A '+m.A);
+  if(e.printed&&(m.printed.join()!==e.printed.join()))f.push('stampato ['+m.printed+'] invece di ['+e.printed+']');
+  if(e.printedLen!==undefined&&m.printed.length!==e.printedLen)f.push('righe '+m.printed.length);
+  if(e.printedLast!==undefined&&m.printed[m.printed.length-1]!==e.printedLast)f.push('ultima riga '+m.printed[m.printed.length-1]);
+  if(e.bells!==undefined&&m.bells!==e.bells)f.push('campanello '+m.bells);
+  if(e.haltCard&&!m.haltCard)f.push('manca H');
+  if(e.lever!==undefined&&m.lever!==e.lever)f.push('leva '+m.lever);
+  return f.length?f.join('; '):null;
+}
+
+/* Esercizi della Machina Analytica. Serie F = come funziona la macchina; serie P = programmare. */
+const BIG50='12345678901234567890123456789012345678901234567890';
+const mk=(init,expect)=>({init,expect});
+const sol=(prog,note)=>({prog,note});
+const EXERCISES=[
+/* ---------------- SERIE F: FUNZIONAMENTO ---------------- */
+{id:'F1',series:'F',title:'Il Magazzino',
+ text:'<p>Il <b>Magazzino</b> è la memoria della macchina: ha 100 <b>colonne</b>, numerate da 0 a 99. Ogni colonna contiene un numero. All\'inizio tutte le colonne contengono 0.</p><p>La <b>scheda numero</b> scrive un numero in una colonna. Si scrive così: <code>N1 17</code> (la lettera N, la colonna, il numero) e significa «scrivi 17 nella colonna 1».</p><p><b>Compito:</b> scrivi 17 nella colonna 1 e 25 nella colonna 2.</p>',
+ hints:['Servono due schede, una per riga.','La prima scheda è N1 17. Scrivi la seconda in modo simile.'],
+ tests:[mk({}, {store:{1:'17',2:'25'}})],
+ solution:sol('N1 17   .scrive 17 nella colonna 1\nN2 25   .scrive 25 nella colonna 2','Ogni scheda N scrive un numero in una colonna. Non serve altro.')},
+{id:'F2',series:'F',title:'Dal Magazzino al Mulino',
+ text:'<p>Per fare un calcolo i numeri devono lasciare il Magazzino ed entrare nel <b>Mulino</b>, la parte della macchina che calcola. Il Mulino riceve i numeri su due <b>assi di ingresso</b> (il «primo» e il «secondo»).</p><p>La <b>scheda variabile L</b> (da «Load», caricare) <b>copia</b> il numero di una colonna sull\'asse di ingresso. Per esempio <code>L1</code> copia la colonna 1. Il numero <b>resta</b> anche nel Magazzino.</p><p><b>Compito:</b> nella colonna 1 c\'è già un numero. Portalo sul primo asse di ingresso del Mulino.</p>',
+ hints:['Basta una sola scheda.','La scheda è L1.'],
+ tests:[mk({1:17},{mill:{A:'17'},store:{1:'17'}}),mk({1:42},{mill:{A:'42'},store:{1:'42'}})],
+ solution:sol('L1   .copia la colonna 1 sul primo asse di ingresso','Il primo L che la macchina legge porta il numero sul primo asse di ingresso.')},
+{id:'F3',series:'F',title:'La somma',
+ text:'<p>Il Mulino calcola con le <b>schede operazione</b>: <code>+</code> somma, <code>-</code> sottrae, <code>×</code> moltiplica, <code>÷</code> divide (si può scrivere anche <code>x</code> e <code>/</code>).</p><p>L\'ordine è importante: <b>1)</b> scheda operazione; <b>2)</b> L per il primo numero; <b>3)</b> L per il secondo numero. Il calcolo parte quando arriva il secondo numero. Il risultato compare sull\'<b>asse di uscita</b>. Per metterlo nel Magazzino serve la <b>scheda S</b> (da «Store», conservare): <code>S3</code> copia l\'uscita nella colonna 3.</p><p><b>Compito:</b> le colonne 1 e 2 contengono due numeri. Scrivi nella colonna 3 la loro somma.</p>',
+ hints:['Prima la scheda +, poi i due caricamenti, infine il salvataggio.','+ , L1 , L2 , S3 (una scheda per riga).'],
+ tests:[mk({1:17,2:10},{store:{3:'27'}}),mk({1:100,2:250},{store:{3:'350'}}),mk({1:0,2:9},{store:{3:'9'}})],
+ solution:sol('+    .il Mulino si prepara a sommare\nL1   .primo numero\nL2   .secondo numero: ora la somma viene calcolata\nS3   .copia il risultato nella colonna 3','La somma è sull\'asse di uscita dopo il secondo L; la scheda S3 la porta nel Magazzino.')},
+{id:'F4',series:'F',title:'La sottrazione e i numeri negativi',
+ text:'<p>La sottrazione funziona come la somma, ma con la scheda <code>-</code>. Il primo numero caricato è quello da cui si toglie: con <code>L1</code> e poi <code>L2</code> il Mulino calcola colonna 1 − colonna 2.</p><p>La macchina conosce anche i <b>numeri negativi</b>: il risultato può avere il segno meno.</p><p><b>Compito:</b> scrivi nella colonna 3 il risultato di (colonna 1) − (colonna 2). Funziona anche se il risultato è negativo o zero.</p>',
+ hints:['È come la somma, ma con un\'altra scheda operazione.','- , L1 , L2 , S3'],
+ tests:[mk({1:10,2:17},{store:{3:'-7'}}),mk({1:50,2:8},{store:{3:'42'}}),mk({1:5,2:5},{store:{3:'0'}})],
+ solution:sol('-    .il Mulino si prepara a sottrarre\nL1   .da questo numero...\nL2   .... si toglie questo\nS3   .salva il risultato (può essere negativo)','L\'ordine dei due L decide quale numero viene tolto dall\'altro.')},
+{id:'F5',series:'F',title:'La moltiplicazione e i due assi di uscita',
+ text:'<p>Un asse di uscita contiene al massimo <b>50 cifre</b>. Ma moltiplicando due numeri grandi il risultato può avere fino a 100 cifre. Per questo il Mulino ha <b>due assi di uscita</b>: l\'asse di uscita normale conserva le <b>50 cifre basse</b> (quelle a destra) e l\'asse di uscita <b>con apice</b> (\') le <b>50 cifre alte</b> (quelle a sinistra).</p><p><code>S3</code> salva l\'uscita normale, <code>S4\'</code> salva l\'uscita con apice.</p><p><b>Compito:</b> moltiplica la colonna 1 per la colonna 2. Scrivi le cifre basse nella colonna 3 e le cifre alte nella colonna 4. (Con numeri piccoli le cifre alte sono 0.)</p>',
+ hints:['Scheda ×, poi L1 e L2.','× , L1 , L2 , S3 , S4\' (l\'apice è il carattere \' dopo il numero).'],
+ tests:[mk({1:6,2:7},{store:{3:'42',4:'0'}}),mk({1:BIG50,2:1000},{store:{3:(BigInt(BIG50)*1000n%10n**50n).toString(),4:(BigInt(BIG50)*1000n/10n**50n).toString()}}),mk({1:(10n**49n).toString(),2:(10n**10n).toString()},{store:{3:'0',4:(10n**9n).toString()}})],
+ solution:sol('×     .il Mulino si prepara a moltiplicare\nL1\nL2    .ora la moltiplicazione viene calcolata\nS3    .cifre basse (uscita normale)\nS4\'   .cifre alte (uscita con apice)','Il prodotto completo è: (colonna 4) × 10^50 + (colonna 3).')},
+{id:'F6',series:'F',title:'La divisione: quoziente e resto',
+ text:'<p>Dividendo si ottengono due numeri: il <b>quoziente</b> (quante volte il divisore sta nel dividendo) e il <b>resto</b> (quello che avanza). Per esempio 17 ÷ 5 dà quoziente 3 e resto 2, perché 5 × 3 + 2 = 17.</p><p>Nel Mulino il <b>quoziente</b> va sull\'uscita <b>con apice</b> e il <b>resto</b> sull\'uscita normale. Il primo numero caricato è il dividendo, il secondo il divisore.</p><p><b>Compito:</b> dividi la colonna 1 per la colonna 2. Scrivi il quoziente nella colonna 3 e il resto nella colonna 4.</p>',
+ hints:['Il quoziente si salva con S3\' (con l\'apice).','÷ , L1 , L2 , S3\' , S4'],
+ tests:[mk({1:10000,2:43},{store:{3:'232',4:'24'}}),mk({1:100,2:7},{store:{3:'14',4:'2'}}),mk({1:5,2:9},{store:{3:'0',4:'5'}})],
+ solution:sol('÷      .il Mulino si prepara a dividere\nL1     .dividendo\nL2     .divisore\nS3\'    .quoziente (uscita con apice)\nS4     .resto (uscita normale)','Controllo: divisore × quoziente + resto deve dare il dividendo.')},
+{id:'F7',series:'F',title:'La leva di run-up',
+ text:'<p>Il Mulino ha una <b>leva di run-up</b> (si può immaginare come una spia). Dopo ogni <b>somma o sottrazione</b> la leva si <b>accende</b> se il <b>segno del risultato è diverso dal segno del primo numero</b>, oppure se il risultato è troppo grande per 50 cifre. Altrimenti resta spenta. (Lo zero conta come positivo.)</p><p>La leva serve a far prendere decisioni alla macchina: la userai nella serie «Programmazione».</p><p><b>Compito:</b> nelle colonne 1 e 2 ci sono due numeri positivi. Con una sola operazione fai accendere la leva e lasciala accesa alla fine.</p>',
+ hints:['Quale operazione può trasformare un numero positivo in un numero negativo?','Sottrai: colonna 1 − colonna 2 con i numeri dati dà un risultato negativo. Non serve S.'],
+ tests:[mk({1:5,2:8},{lever:true}),mk({1:2,2:9},{lever:true})],
+ solution:sol('-    .sottrazione\nL1   .primo numero: 5\nL2   .secondo numero: 8, il risultato è -3, di segno diverso dal primo: la leva si accende','5 è positivo e il risultato −3 è negativo: il segno è cambiato, quindi la leva si accende.')},
+{id:'F8',series:'F',title:'Z: caricare e svuotare',
+ text:'<p>La scheda <b>Z</b> funziona come L, ma dopo aver copiato il numero <b>azzera la colonna</b>. È utile per <b>spostare</b> un numero da una colonna all\'altra.</p><p>Per portare un numero nel Mulino e poi salvarlo si deve fare un\'operazione. Un trucco è sommare 0: la colonna 0 contiene 0 (nessuno l\'ha cambiata).</p><p><b>Compito:</b> sposta il numero della colonna 1 nella colonna 2, in modo che la colonna 1 resti a 0.</p>',
+ hints:['Somma il numero con la colonna 0 (che vale 0) usando Z1 al posto di L1.','+ , Z1 , L0 , S2'],
+ tests:[mk({1:73},{store:{1:'0',2:'73'}}),mk({1:12},{store:{1:'0',2:'12'}}),mk({1:900},{store:{1:'0',2:'900'}})],
+ solution:sol('+     .somma\nZ1    .carica la colonna 1 e la azzera\nL0    .somma 0: il numero non cambia\nS2    .lo salva nella colonna 2','Z1 copia e azzera; sommare 0 è il modo di far uscire il numero dal Mulino.')},
+{id:'F9',series:'F',title:'Scorrere le cifre: < e >',
+ text:'<p>La scheda <b>&lt;n</b> («scorrimento a sinistra») sposta le cifre del numero appena caricato di <b>n posti a sinistra</b>, riempiendo di zeri: equivale a moltiplicare per 10, 100, 1000... Esempio: 345 con <code>&lt;2</code> diventa 34500.</p><p>La scheda <b>&gt;n</b> sposta a destra le cifre dell\'uscita, e divide per 10<sup>n</sup>.</p><p><b>Compito:</b> scrivi nella colonna 2 il numero della colonna 1 moltiplicato per 1000, <b>senza usare la scheda ×</b>. Suggerimento: dopo il primo L, usa <code>&lt;3</code>.</p>',
+ forbid:['*'],
+ hints:['Somma il numero scorrevole a 0 (colonna 0).','+ , L1 , <3 , L0 , S2'],
+ tests:[mk({1:12345},{store:{2:'12345000'}}),mk({1:7},{store:{2:'7000'}})],
+ solution:sol('+     .somma\nL1    .primo numero\n<3    .lo sposta di 3 cifre a sinistra: ×1000\nL0    .più 0\nS2    .salva','Lo scorrimento agisce sul numero già caricato: vale solo per il primo asse di ingresso.')},
+{id:'F10',series:'F',title:'Stampare, suonare, fermarsi',
+ text:'<p>Tre schede di azione:</p><ul><li><code>P</code> (Print): la <b>stampante</b> scrive sulla carta l\'ultimo risultato.</li><li><code>B</code> (Bell): suona il <b>campanello</b>, per chiamare l\'addetto.</li><li><code>H</code> (Halt): <b>ferma</b> la macchina.</li></ul><p><b>Compito:</b> somma le colonne 1 e 2, <b>stampa</b> il risultato, suona il <b>campanello</b> e poi <b>ferma</b> la macchina con H.</p>',
+ hints:['La stampa va dopo la somma, prima di H.','+ , L1 , L2 , P , B , H'],
+ tests:[mk({1:17,2:10},{printed:['27'],bells:1,haltCard:true}),mk({1:5,2:6},{printed:['11'],bells:1,haltCard:true})],
+ solution:sol('+\nL1\nL2\nP    .stampa la somma\nB    .campanello\nH    .fine','Senza H la macchina si ferma comunque quando le schede finiscono, ma la scheda H lo dice in modo esplicito.')},
+/* ---------------- SERIE P: PROGRAMMARE ---------------- */
+{id:'P1',series:'P',title:'Tre numeri',
+ text:'<p>Quando un\'operazione è stata scelta, la scheda operazione <b>resta valida</b> finché non ne arriva un\'altra. E dopo ogni calcolo la macchina si aspetta di nuovo un «primo numero». Così si possono fare più somme di fila senza ripetere il +.</p><p><b>Compito:</b> le colonne 1, 2 e 3 contengono tre numeri. <b>Stampa</b> la loro somma.</p>',
+ hints:['Somma i primi due e salva il risultato in una colonna libera (per esempio la 4).','+ , L1 , L2 , S4 , L4 , L3 , P , H'],
+ tests:[mk({1:4,2:5,3:6},{printed:['15']}),mk({1:10,2:20,3:30},{printed:['60']}),mk({1:0,2:0,3:7},{printed:['7']})],
+ solution:sol('+\nL1\nL2    .1° + 2°\nS4     .risultato parziale nella colonna 4\nL4     .il + vale ancora: primo numero\nL3     .secondo numero: ora la somma totale\nP\nH','Il + non va ripetuto: resta valido finché non arriva un\'altra scheda operazione.')},
+{id:'P2',series:'P',title:'La media (con la divisione)',
+ text:'<p>Dopo una divisione, la scheda <code>P</code> stampa il <b>quoziente</b>. Dopo una moltiplicazione stampa il prodotto intero.</p><p><b>Compito:</b> le colonne 1 e 2 contengono due numeri. Stampa la loro <b>media</b> (somma divisa per 2, solo la parte intera, cioè il quoziente).</p><p>Hai bisogno del numero 2: scrivilo tu in una colonna libera con una scheda N.</p>',
+ hints:['Somma, salva, poi dividi per 2.','N5 2 , + , L1 , L2 , S3 , ÷ , L3 , L5 , P , H'],
+ tests:[mk({1:10,2:20},{printed:['15']}),mk({1:7,2:10},{printed:['8']}),mk({1:0,2:1},{printed:['0']})],
+ solution:sol('N5 2   .il divisore\n+\nL1\nL2\nS3     .somma nella colonna 3\n÷\nL3     .dividendo\nL5     .divisore 2\nP      .stampa il quoziente\nH','17 ÷ 2 dà quoziente 8 e resto 1: la media intera è 8.')},
+{id:'P3',series:'P',title:'Area e perimetro',
+ text:'<p>Si può stampare più volte: ogni <code>P</code> aggiunge una riga alla carta.</p><p><b>Compito:</b> le colonne 1 e 2 contengono la base e l\'altezza di un rettangolo. Stampa prima l\'<b>area</b> (base × altezza) e poi il <b>perimetro</b> (2 × base + 2 × altezza, cioè 2 × (base + altezza)).</p>',
+ hints:['Fai prima la moltiplicazione e stampa. Poi somma base e altezza e raddoppia.','Per raddoppiare moltiplica per 2: scrivi N5 2 all\'inizio.'],
+ tests:[mk({1:5,2:3},{printed:['15','16']}),mk({1:10,2:10},{printed:['100','40']}),mk({1:1,2:1},{printed:['1','4']})],
+ solution:sol('N5 2\n×\nL1\nL2\nP      .area\n+\nL1\nL2\nS3     .base + altezza\n×\nL3\nL5\nP      .perimetro\nH','Il perimetro è 2 × (base + altezza).')},
+{id:'P4',series:'P',title:'Scambiare due numeri',
+ text:'<p>Come si scambiano due numeri? Serve una colonna di appoggio, come quando si scambiano due oggetti con le mani occupate. La scheda Z (carica e azzera) aiuta.</p><p><b>Compito:</b> scambia i contenuti delle colonne 1 e 2. Le colonne 0 e 3 sono libere (valgono 0): puoi usare la 0 per sommare 0 e la 3 come appoggio.</p>',
+ hints:['Sposta la colonna 1 nella colonna 3, poi la 2 nella 1, poi la 3 nella 2.','Come nell\'esercizio F8: + , Z1 , L0 , S3 ... e così via.'],
+ tests:[mk({1:3,2:9},{store:{1:'9',2:'3'}}),mk({1:100,2:7},{store:{1:'7',2:'100'}}),mk({1:5,2:5},{store:{1:'5',2:'5'}})],
+ solution:sol('+\nZ1\nL0\nS3     .colonna 1 -> colonna 3\nZ2\nL0\nS1     .colonna 2 -> colonna 1\nZ3\nL0\nS2     .colonna 3 -> colonna 2\nH','Tre spostamenti, con la colonna 3 come appoggio.')},
+{id:'P5',series:'P',title:'Il valore assoluto (primo salto)',
+ text:'<p>Le schede <b>C</b> («combinatorie») fanno <b>saltare</b> il lettore di schede. <code>CF</code> salta in avanti (Forward), <code>CB</code> torna indietro (Backward). Il segno <code>+</code> significa «sempre», il segno <code>?</code> significa «solo se la leva di run-up è accesa».</p><p>Il numero che segue dice quante schede saltare. Per non contarle si possono usare le <b>etichette</b>: una riga come <code>:fine</code> dà un nome a un punto del mazzo e si scrive <code>CF? fine</code>. Le etichette e i commenti <b>non sono schede</b>.</p><p><b>Trucco:</b> sommando 0 a un numero x, la leva si accende solo se x è <b>negativo</b> (il segno cambia).</p><p><b>Compito:</b> la colonna 1 contiene un numero, positivo o negativo. Stampa il suo <b>valore assoluto</b> (il numero senza segno).</p>',
+ hints:['Somma 0 + x per sapere se x è negativo. Se lo è, salta a una parte del programma che calcola 0 − x.','Serve una colonna con 0: scrivi N9 0.'],
+ tests:[mk({1:-7},{printed:['7']}),mk({1:12},{printed:['12']}),mk({1:0},{printed:['0']}),mk({1:-1000},{printed:['1000']})],
+ solution:sol('N9 0\n+\nL9\nL1       .0 + x: la leva si accende se x è negativo\nCF? neg   .se la leva è accesa salta a :neg\n+\nL1\nL9\nP         .x non negativo: stampa x\nH\n:neg\n-\nL9\nL1        .0 - x\nP\nH','Due percorsi: uno per i numeri non negativi, uno per quelli negativi.')},
+{id:'P6',series:'P',title:'Il maggiore dei due',
+ text:'<p>Per confrontare due numeri positivi a e b si calcola <b>a − b</b>: la leva di run-up si accende solo se il risultato è negativo, cioè se a è minore di b.</p><p><b>Compito:</b> le colonne 1 e 2 contengono due numeri (zero o positivi). Stampa il <b>maggiore</b>. Se sono uguali, stampa quel numero.</p>',
+ hints:['Calcola colonna 1 − colonna 2 e guarda la leva.','Se la leva è accesa il maggiore è il secondo. Per stampare un numero sommalo a 0 (N9 0).'],
+ tests:[mk({1:3,2:9},{printed:['9']}),mk({1:9,2:3},{printed:['9']}),mk({1:5,2:5},{printed:['5']}),mk({1:0,2:8},{printed:['8']})],
+ solution:sol('N9 0\n-\nL1\nL2       .a - b: leva accesa se a < b\nCF? sec\n+\nL1\nL9\nP         .a >= b: stampa a\nH\n:sec\n+\nL2\nL9\nP         .a < b: stampa b\nH','Anche questo programma ha due percorsi.')},
+{id:'P7',series:'P',title:'Conto alla rovescia (primo ciclo)',
+ text:'<p>Un <b>ciclo</b> è una parte di programma che si ripete. Si ottiene con <code>CB+</code>, che torna indietro. Per uscire dal ciclo occorre una condizione: di solito si mette un <code>CF?</code> sopra il ritorno, così quando la leva si accende il ritorno viene saltato.</p><p>Schema di un ciclo:</p><pre>:cima\n   ...cose da ripetere...\n   - L1 L2 S1     .contatore - 1\n   CF? fuori      .leva accesa (contatore diventato negativo): esci\n   CB+ cima       .altrimenti ripeti\n:fuori</pre><p>(Nello schema le schede sono scritte sulla stessa riga per brevità: nel programma vanno una per riga.)</p><p><b>Compito:</b> nella colonna 1 c\'è un numero n. Stampa n, n−1, ..., 1, 0, uno per riga, e poi fermati. Ti serve il numero 1 (scrivilo in una colonna libera) e lo 0 per stampare.</p>',
+ hints:['Dentro il ciclo: stampa il contatore, poi sottrai 1. Il contatore diventa −1 dopo lo 0, e lì la leva si accende.','N2 1 , N9 0 , :cima , + , L1 , L9 , P , - , L1 , L2 , S1 , CF? fine , CB+ cima , :fine , H'],
+ tests:[mk({1:3},{printed:['3','2','1','0']}),mk({1:5},{printed:['5','4','3','2','1','0']}),mk({1:0},{printed:['0']})],
+ solution:sol('N2 1\nN9 0\n:cima\n+\nL1\nL9\nP        .stampa il contatore\n-\nL1\nL2\nS1       .contatore - 1\nCF? fine .negativo? esci\nCB+ cima  .altrimenti ripeti\n:fine\nH','Il contatore passa per 0 (che viene stampato) e poi diventa −1: lì la leva si accende e il ciclo finisce.')},
+{id:'P8',series:'P',title:'Somma da 1 a n',
+ text:'<p>Un ciclo può accumulare un risultato: una colonna parte da 0 e a ogni giro si aggiunge qualcosa (un <b>accumulatore</b>).</p><p><b>Compito:</b> la colonna 1 contiene un numero n (almeno 1). Stampa la somma 1 + 2 + ... + n. Per esempio con n = 4 stampa 10.</p><p>Usa la colonna 1 come contatore che scende da n a 1, e somma il suo valore all\'accumulatore (colonna 3, che parte da 0).</p>',
+ hints:['Nel ciclo: accumulatore = accumulatore + contatore; poi contatore = contatore − 1.','Se il contatore arriva a 0 si somma 0, e non fa danni.'],
+ tests:[mk({1:1},{printed:['1']}),mk({1:4},{printed:['10']}),mk({1:10},{printed:['55']}),mk({1:100},{printed:['5050']})],
+ solution:sol('N2 1\nN9 0\n:cima\n+\nL3\nL1\nS3        .accumulatore += contatore\n-\nL1\nL2\nS1        .contatore -= 1\nCF? fine\nCB+ cima\n:fine\n+\nL3\nL9\nP\nH','Il contatore arriva a 0 (si somma 0) e poi a −1: allora la leva si accende e il ciclo termina.')},
+{id:'P9',series:'P',title:'Il fattoriale',
+ text:'<p>Il <b>fattoriale</b> di n si scrive n! ed è il prodotto 1 × 2 × ... × n. Per esempio 5! = 120. Il Mulino sa fare prodotti molto grandi: è il tipo di calcolo per cui Babbage progettò la macchina.</p><p>Per uscire dal ciclo <b>prima</b> di moltiplicare per 0, usa questo trucco: dopo aver diminuito il contatore, calcola ancora «contatore − 1»: la leva si accende solo se il contatore è 0.</p><p><b>Compito:</b> la colonna 1 contiene n (da 1 a 20). Stampa n!.</p>',
+ hints:['Accumulatore (colonna 3) che parte da 1, moltiplicato a ogni giro per il contatore.','Dopo la sottrazione del contatore, fai una seconda sottrazione «contatore − 1» senza salvarla: la leva si accende se il contatore è 0.'],
+ tests:[mk({1:1},{printed:['1']}),mk({1:5},{printed:['120']}),mk({1:10},{printed:['3628800']}),mk({1:20},{printed:['2432902008176640000']})],
+ solution:sol('N2 1\nN3 1        .accumulatore = 1\nN9 0\n:cima\n×\nL3\nL1\nS3         .accumulatore *= contatore\n-\nL1\nL2\nS1         .contatore -= 1\n-\nL1\nL2          .contatore - 1: leva accesa se il contatore è 0\nCF? fine\nCB+ cima\n:fine\n+\nL3\nL9\nP\nH','La seconda sottrazione serve solo per accendere la leva: il risultato non viene salvato.')},
+{id:'P10',series:'P',title:'Le potenze',
+ text:'<p><b>Compito:</b> la colonna 1 contiene la base a e la colonna 2 l\'esponente b (almeno 1). Stampa a elevato b, cioè a × a × ... × a (b volte). Per esempio 2 alla 10 fa 1024.</p><p>Il contatore è la colonna 2. Come nel fattoriale, dopo ogni diminuzione calcola ancora «contatore − 1» per sapere se è 0.</p>',
+ hints:['Come il fattoriale, ma si moltiplica sempre per la colonna 1.','Accumulatore a 1 nella colonna 3; una colonna con il numero 1 serve anche per diminuire il contatore.'],
+ tests:[mk({1:2,2:10},{printed:['1024']}),mk({1:3,2:4},{printed:['81']}),mk({1:10,2:20},{printed:['100000000000000000000']}),mk({1:7,2:1},{printed:['7']})],
+ solution:sol('N3 1\nN4 1\nN9 0\n:cima\n×\nL3\nL1\nS3         .accumulatore *= a\n-\nL2\nL4\nS2         .b -= 1\n-\nL2\nL4          .b - 1: leva accesa se b è 0\nCF? fine\nCB+ cima\n:fine\n+\nL3\nL9\nP\nH','Il ciclo gira b volte.')},
+{id:'P11',series:'P',title:'La somma delle cifre',
+ text:'<p>Dividendo un numero per 10 il <b>resto</b> è la sua <b>ultima cifra</b> e il <b>quoziente</b> è il numero senza l\'ultima cifra. Per esempio 1234 ÷ 10 dà quoziente 123 e resto 4.</p><p><b>Compito:</b> la colonna 1 contiene un numero (da 0 a 1 000 000 000). Stampa la <b>somma delle sue cifre</b>. Per 1234 stampa 10 (1+2+3+4).</p>',
+ hints:['Dividi per 10: il resto è una cifra da sommare, il quoziente è il numero che resta da trattare.','Il ciclo finisce quando il quoziente è 0. Per saperlo calcola «quoziente − 1»: la leva si accende se il quoziente è 0.'],
+ tests:[mk({1:0},{printed:['0']}),mk({1:7},{printed:['7']}),mk({1:1234},{printed:['10']}),mk({1:100},{printed:['1']}),mk({1:999999999},{printed:['81']})],
+ solution:sol('N2 10\nN4 1\nN9 0\n:cima\n÷\nL1\nL2\nS5        .resto = ultima cifra\nS1\'        .quoziente = numero senza l\'ultima cifra\n+\nL3\nL5\nS3        .somma += cifra\n-\nL1\nL4         .quoziente - 1: leva accesa se il quoziente è 0\nCF? fine\nCB+ cima\n:fine\n+\nL3\nL9\nP\nH','Il numero perde una cifra a ogni giro finché non diventa 0.')},
+{id:'P12',series:'P',title:'I numeri di Fibonacci',
+ text:'<p>La <b>successione di Fibonacci</b> comincia con 1, 1, e ogni numero successivo è la somma dei due precedenti: 1, 1, 2, 3, 5, 8, 13, ...</p><p><b>Compito:</b> la colonna 1 contiene n (almeno 1). Stampa i primi n numeri della successione, uno per riga.</p><p>Servono due colonne per gli ultimi due numeri (a e b), una per il nuovo numero, e il contatore.</p>',
+ hints:['Ad ogni giro: stampa a; calcola t = a + b; poi a diventa b e b diventa t.','Per copiare un numero in un\'altra colonna somma 0 (colonna 9 con N9 0).'],
+ tests:[mk({1:1},{printed:['1']}),mk({1:2},{printed:['1','1']}),mk({1:10},{printed:['1','1','2','3','5','8','13','21','34','55']}),mk({1:20},{printedLast:'6765',printedLen:20})],
+ solution:sol('N2 1\nN3 1       .a\nN4 1       .b\nN9 0\n:cima\n+\nL3\nL9\nP          .stampa a\n+\nL3\nL4\nS5          .t = a + b\n+\nL4\nL9\nS3          .a = b\n+\nL5\nL9\nS4          .b = t\n-\nL1\nL2\nS1          .n -= 1\n-\nL1\nL2           .n - 1: leva accesa se n è 0\nCF? fine\nCB+ cima\n:fine\nH','Nel ciclo a e b scorrono lungo la successione.')},
+{id:'P13',series:'P',title:'Il massimo comun divisore',
+ text:'<p>Il <b>massimo comun divisore</b> (MCD) di due numeri è il più grande numero che li divide entrambi. Per esempio MCD(48, 18) = 6.</p><p>L\'<b>algoritmo di Euclide</b> (circa 300 a.C.) lo calcola così: si divide a per b e si guarda il resto; poi al posto di a si usa b e al posto di b si usa il resto; si ripete finché il resto è 0. L\'ultimo b diverso da zero (che resta in a) è l\'MCD.</p><p><b>Compito:</b> le colonne 1 e 2 contengono due numeri maggiori di 0. Stampa il loro MCD.</p>',
+ hints:['Ad ogni giro: r = a ÷ b (resto); a = b; b = r.','Il ciclo finisce quando b è 0: calcola «b − 1», la leva si accende se b è 0. Alla fine stampa a (colonna 1).'],
+ tests:[mk({1:48,2:18},{printed:['6']}),mk({1:100,2:75},{printed:['25']}),mk({1:17,2:5},{printed:['1']}),mk({1:1071,2:462},{printed:['21']}),mk({1:30,2:30},{printed:['30']}),mk({1:5,2:40},{printed:['5']})],
+ solution:sol('N4 1\nN9 0\n:cima\n÷\nL1\nL2\nS3       .r = resto di a ÷ b\n+\nL2\nL9\nS1       .a = b\n+\nL3\nL9\nS2       .b = r\n-\nL2\nL4        .b - 1: leva accesa se b è 0\nCF? fine\nCB+ cima\n:fine\n+\nL1\nL9\nP\nH','Alla fine b vale 0 e a contiene l\'MCD.')},
+{id:'P14',series:'P',title:'Numeri primi',
+ text:'<p>Un numero è <b>primo</b> se ha solo due divisori: 1 e se stesso (2, 3, 5, 7, 11...). Per scoprire se n è primo si provano i divisori d = 2, 3, 4, ... finché d × d supera n: se nessuno divide n, allora n è primo.</p><p><b>Compito:</b> la colonna 1 contiene un numero n (da 2 a 1000). Stampa <b>1</b> se n è primo, <b>0</b> altrimenti.</p><p>È l\'esercizio più lungo: usa tutto quello che hai imparato (cicli, salti, moltiplicazione, divisione, resto). Scrivi prima lo schema a parole.</p>',
+ hints:['Ciclo con d che parte da 2. Esci come «primo» se n − d×d è negativo (la leva si accende). Esci come «non primo» se il resto di n ÷ d è 0.','Per sapere se il resto è 0 calcola «resto − 1»: la leva si accende solo se il resto è 0. Poi d = d + 1 e ripeti.'],
+ tests:[2,3,4,9,17,91,97,100,997,1000].map(n=>{const pr=n=>{for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true};return mk({1:n},{printed:[pr(n)?'1':'0']})}),
+ solution:sol('N2 2        .d = 2\nN4 1\nN9 0\n:prova\n×\nL2\nL2\nS3        .d × d\n-\nL1\nL3         .n - d×d: leva accesa se d×d > n\nCF? primo  .nessun divisore trovato\n÷\nL1\nL2\nS3        .resto di n ÷ d\n-\nL3\nL4         .resto - 1: leva accesa se il resto è 0\nCF? nonprimo\n+\nL2\nL4\nS2        .d += 1\nCB+ prova\n:primo\n+\nL4\nL9\nP         .stampa 1\nH\n:nonprimo\n+\nL9\nL9\nP         .stampa 0\nH','Si provano i divisori fino a quando d × d supera n.')}
+];
+
+/* Testi: tutorial, repertorio dei comandi, esempi del laboratorio */
+const TUTORIAL=[
+{t:'Che cos\'è la Macchina Analitica',h:`<p>Nel 1837 l\'inglese <b>Charles Babbage</b> descrisse una macchina che non faceva un solo tipo di calcolo, come la sua Macchina Differenziale, ma poteva <b>eseguire qualunque programma</b> gli venisse dato. Si chiamava <b>Macchina Analitica</b> e non fu mai costruita.</p>
+<p>I programmi dovevano essere scritti su <b>schede perforate</b>, come quelle dei telai Jacquard che tessevano disegni. Nel 1843 <b>Ada Lovelace</b> pubblicò, fra le sue Note, un programma per questa macchina: è considerato uno dei primi programmi della storia.</p>
+<p>Qui puoi usare una <b>simulazione</b> della macchina: scrivi le schede, la macchina le legge una alla volta e tu vedi che cosa succede. Il linguaggio delle schede è ispirato a quello di due simulatori esistenti (Fourmilab e 101 Computing), semplificato per imparare.</p>
+<p>Il percorso: questo <b>tutorial</b>, poi gli esercizi <b>Funzionamento</b> (come è fatta la macchina) e <b>Programmazione</b> (come si scrivono i programmi). Nel <b>Repertorio</b> trovi tutte le schede spiegate.</p>`},
+{t:'Le parti della macchina',h:`<p>Passa il mouse (o tocca) una voce per vedere la parte corrispondente.</p>
+<ul class="parts">
+<li data-box="deckbox"><b>Lettore di schede</b>: legge il programma, una scheda alla volta, dall\'alto in basso.</li>
+<li data-box="storebox"><b>Magazzino</b>: la memoria. Ha 100 <b>colonne</b> (da 0 a 99); ognuna contiene un numero fino a 50 cifre.</li>
+<li data-box="millbox"><b>Mulino</b>: dove si fanno i calcoli. Ha due <b>assi di ingresso</b> (i numeri da calcolare) e un <b>asse di uscita</b> (il risultato). Ha anche una <b>leva</b> che si accende in certe situazioni.</li>
+<li data-box="printbox"><b>Stampante</b> e <b>campanello</b>: la stampante scrive i risultati su una striscia di carta; il campanello chiama l\'addetto.</li>
+<li data-box="gctl"><b>Comandi</b>: i pulsanti sopra la macchina. <b>ESEGUI UNA SCHEDA</b> esegue una sola scheda, <b>ESEGUI</b> le esegue una dopo l\'altra, <b>STOP</b> ferma, <b>AZZERA</b> ricomincia.</li></ul>
+<p>I nomi «Magazzino» e «Mulino» sono quelli scelti da Babbage (<i>store</i> e <i>mill</i> in inglese), presi dal mondo delle fabbriche di tessuti.</p>`},
+{t:'Le schede',h:`<p>Il programma è un mazzo di <b>schede</b>, una per riga. Le schede sono di pochi tipi:</p>
+<ul><li><b>Scheda numero</b> <code>N</code>: scrive un numero in una colonna. Esempio: <code>N1 17</code>.</li>
+<li><b>Schede variabile</b> <code>L</code>, <code>Z</code>, <code>S</code>: spostano numeri fra il Magazzino e il Mulino. Esempio: <code>L1</code>.</li>
+<li><b>Schede operazione</b> <code>+ - × ÷</code>: dicono al Mulino quale calcolo fare.</li>
+<li><b>Schede di salto</b> <code>CF</code> e <code>CB</code>: fanno saltare il lettore avanti o indietro.</li>
+<li><b>Schede di azione</b> <code>P</code> (stampa), <code>B</code> (campanello), <code>H</code> (ferma).</li></ul>
+<p>Le righe che cominciano con un punto sono <b>commenti</b>: servono a te, la macchina le ignora.</p>`},
+{t:'Una prima somma',demo:{prog:'.Somma 17 + 10\nN1 17\nN2 10\n+\nL1\nL2\nS3\nP\nH',init:{}},h:`<p>Il programma qui accanto calcola 17 + 10. Eseguilo <b>una scheda alla volta</b>: premi il pulsante <b>ESEGUI UNA SCHEDA</b> (oppure la barra spaziatrice). Ogni volta la macchina esegue una scheda e la riga di testo sopra la macchina spiega che cosa è successo.</p>
+<p>Guarda in particolare:</p><ul><li>le schede <code>N1 17</code> e <code>N2 10</code> scrivono i due numeri nel Magazzino;</li>
+<li>la scheda <code>+</code> prepara la somma, ma non calcola ancora nulla;</li>
+<li><code>L1</code> porta 17 sul <b>primo</b> asse di ingresso; <code>L2</code> porta 10 sul <b>secondo</b>: <b>solo a questo punto</b> il Mulino calcola;</li>
+<li><code>S3</code> copia il risultato (27) nella colonna 3; <code>P</code> lo stampa; <code>H</code> ferma la macchina.</li></ul>`},
+{t:'Moltiplicare e dividere: due assi di uscita',demo:{prog:'.10000 diviso 43\nN1 10000\nN2 43\n÷\nL1\nL2\nS3\'\nS4\nP\nH',init:{}},h:`<p>Nel Mulino l\'asse di uscita contiene al massimo 50 cifre. Una moltiplicazione può darne 100: per questo c\'è un <b>secondo asse di uscita</b>, detto <b>con apice</b> (il segno <code>'</code>).</p>
+<ul><li><b>Moltiplicazione</b>: l\'uscita normale ha le 50 cifre <b>basse</b>, quella con apice le 50 cifre <b>alte</b>.</li>
+<li><b>Divisione</b>: il <b>quoziente</b> va sull\'uscita <b>con apice</b>, il <b>resto</b> sull\'uscita normale.</li></ul>
+<p>La scheda <code>S3'</code> salva l\'uscita con apice nella colonna 3; <code>S4</code> salva quella normale nella colonna 4.</p>
+<p>Esegui il programma: 10000 ÷ 43 dà quoziente 232 e resto 24. La scheda <code>P</code> dopo una divisione stampa il quoziente.</p>`},
+{t:'La leva di run-up',demo:{prog:'.5 - 8\n-\nL1\nL2\nH',init:{1:5,2:8}},h:`<p>Dopo una <b>somma</b> o una <b>sottrazione</b> la <b>leva di run-up</b> si accende in due casi:</p>
+<ul><li>il <b>segno</b> del risultato è diverso dal segno del primo numero (lo zero conta come positivo);</li><li>il risultato non entra in 50 cifre.</li></ul>
+<p>Qui si calcola 5 − 8 = −3: il primo numero è positivo, il risultato è negativo, quindi la leva si accende. Con una divisione per zero la leva si accende pure.</p>
+<p>La leva serve a far <b>decidere</b> la macchina: le schede di salto con il punto interrogativo (<code>CF?</code> e <code>CB?</code>) saltano <b>solo se la leva è accesa</b>.</p>`},
+{t:'Saltare: una decisione',demo:{prog:'.Valore assoluto del numero in colonna 1\nN9 0\n+\nL9\nL1\nCF? neg\n+\nL1\nL9\nP\nH\n:neg\n-\nL9\nL1\nP\nH',init:{1:-4}},h:`<p>Il programma qui accanto stampa il <b>valore assoluto</b> del numero nella colonna 1 (che ora è −4).</p>
+<p>La scheda <code>CF? neg</code> significa: «se la leva è accesa, salta in avanti fino all\'etichetta <b>:neg</b>». La riga <code>:neg</code> è una <b>etichetta</b>: dà un nome a un punto del mazzo, non è una scheda.</p>
+<p>Prima si calcola 0 + x: la leva si accende solo se x è negativo. Esegui il programma e guarda il lettore saltare. Poi prova a cambiare il numero nella colonna 1 e a eseguirlo di nuovo.</p>`},
+{t:'Ripetere: i cicli',demo:{prog:'.Conto alla rovescia\nN2 1\nN9 0\n:cima\n+\nL1\nL9\nP\n-\nL1\nL2\nS1\nCF? fine\nCB+ cima\n:fine\nH',init:{1:3}},h:`<p>Con <code>CB+</code> il lettore <b>torna indietro</b> e rilegge delle schede: così il programma si <b>ripete</b>. Per uscire dal ciclo serve una condizione.</p>
+<p>In questo programma il contatore (colonna 1) vale 3 e a ogni giro: viene <b>stampato</b>, poi gli si toglie 1. Quando diventa negativo (−1) la leva si accende, <code>CF? fine</code> salta oltre il ritorno e il ciclo termina.</p>
+<p>Esegui il programma con <b>ESEGUI UNA SCHEDA</b> (puoi anche premere <b>ESEGUI</b> per farlo andare da solo, oppure <b>CORSA RAPIDA</b> per arrivare subito alla fine).</p>`},
+{t:'Pronto a cominciare',last:true,h:`<p>Ora sai tutto quello che serve:</p><ul><li>le schede si scrivono una per riga; i commenti cominciano con un punto;</li><li>per calcolare: <b>operazione, primo L, secondo L</b>; poi <b>S</b> per conservare il risultato;</li><li>la <b>leva</b> permette di decidere; <code>CF</code> e <code>CB</code> saltano.</li></ul>
+<p>Vai agli esercizi della serie <b>Funzionamento</b>: ti guidano nell\'uso delle singole parti. Poi passa alla serie <b>Programmazione</b>. Nel <b>Laboratorio</b> puoi provare liberamente, e il <b>Repertorio</b> spiega ogni scheda con esempi.</p>`}
+];
+
+const REF_GROUPS=[
+{g:'Schede numero',items:[
+ {sym:'N',syntax:'N<colonna> <numero>',name:'Scheda numero',
+  def:'Scrive un numero in una colonna del Magazzino.',
+  expl:'La colonna va da 0 a 99. Il numero può avere fino a 50 cifre e può essere negativo (si scrive il segno − davanti). La colonna che si scrive perde il suo vecchio contenuto.',
+  ex:[{prog:'N1 17\nN2 -5\nH',desc:'Scrive 17 nella colonna 1 e −5 nella colonna 2.'}]}]},
+{g:'Schede variabile (Magazzino ⇄ Mulino)',items:[
+ {sym:'L',syntax:'L<colonna>   oppure   L<colonna>\'',name:'Load (carica)',
+  def:'Copia il numero di una colonna sull\'asse di ingresso del Mulino. La colonna non cambia.',
+  expl:'Il primo L dopo un\'operazione carica il <b>primo</b> asse di ingresso. Il secondo L carica il <b>secondo</b> asse e fa partire il calcolo (serve una scheda operazione già letta). Con l\'apice (<code>L3\'</code>) il numero va sull\'asse di ingresso <b>con apice</b>, che contiene le 50 cifre alte di un dividendo di 100 cifre; si usa solo in divisioni molto grandi, e va scritto prima del primo L normale.',
+  ex:[{prog:'N1 17\nN2 10\n+\nL1\nL2\nS3\nH',desc:'L1 carica 17 (primo asse), L2 carica 10 (secondo asse): a questo punto la somma viene calcolata.'}]},
+ {sym:'Z',syntax:'Z<colonna>   oppure   Z<colonna>\'',name:'Load e azzera',
+  def:'Come L, ma dopo la copia la colonna viene azzerata.',
+  expl:'Serve per spostare un numero: dopo Z la colonna vale 0. Per far uscire il numero dal Mulino si può sommare 0.',
+  ex:[{prog:'N1 73\nN0 0\n+\nZ1\nL0\nS2\nH',desc:'Sposta 73 dalla colonna 1 alla colonna 2: la colonna 1 resta a 0.'}]},
+ {sym:'S',syntax:'S<colonna>   oppure   S<colonna>\'',name:'Store (conserva)',
+  def:'Copia nel Magazzino il risultato dell\'ultimo calcolo.',
+  expl:'<code>S3</code> copia l\'asse di uscita <b>normale</b> nella colonna 3; <code>S3\'</code> copia l\'asse di uscita <b>con apice</b>. Dopo una somma o sottrazione l\'uscita con apice vale 0. Dopo una moltiplicazione contiene le cifre alte; dopo una divisione, il quoziente (l\'uscita normale contiene il resto).',
+  ex:[{prog:'N1 6\nN2 7\n×\nL1\nL2\nS3\nS4\'\nH',desc:'6 × 7 = 42: S3 salva 42 (cifre basse), S4\' salva 0 (cifre alte).'}]}]},
+{g:'Schede operazione',items:[
+ {sym:'+',syntax:'+',name:'Addizione',def:'Il Mulino somma i due numeri che riceve sugli assi di ingresso.',
+  expl:'Il calcolo parte quando arriva il secondo numero. Il risultato è sull\'uscita normale. La <b>leva</b> si accende se il segno del risultato è diverso da quello del primo numero, oppure se il risultato ha più di 50 cifre (in quel caso si conservano le 50 cifre basse). La scheda <b>resta valida</b> finché non ne arriva un\'altra.',
+  ex:[{prog:'N1 17\nN2 10\n+\nL1\nL2\nP\nH',desc:'Stampa 27.'}]},
+ {sym:'-',syntax:'-   (oppure −)',name:'Sottrazione',def:'Il Mulino sottrae il secondo numero dal primo.',
+  expl:'Il risultato può essere negativo. La leva si accende se il risultato ha segno diverso dal primo numero oppure è troppo grande. Attenzione all\'ordine: L1 poi L2 calcola colonna 1 − colonna 2.',
+  ex:[{prog:'N1 5\nN2 8\n-\nL1\nL2\nP\nH',desc:'Stampa −3; la leva si accende.'}]},
+ {sym:'×',syntax:'×   (oppure x, *)',name:'Moltiplicazione',def:'Il Mulino moltiplica i due numeri.',
+  expl:'Il prodotto può avere fino a 100 cifre: le 50 basse vanno sull\'uscita normale, le 50 alte sull\'uscita con apice. La leva non si accende. La scheda P stampa il prodotto intero.',
+  ex:[{prog:'N1 99999999999\nN2 99999999999\n×\nL1\nL2\nP\nH',desc:'Stampa 9999999999800000000001.'}]},
+ {sym:'÷',syntax:'÷   (oppure /)',name:'Divisione',def:'Il Mulino divide il primo numero per il secondo.',
+  expl:'Il <b>quoziente</b> (intero) va sull\'uscita con apice, il <b>resto</b> sull\'uscita normale. Se il divisore è 0 il risultato è 0 e la leva si accende. La scheda P stampa il quoziente. Il dividendo è formato da 100 cifre: l\'asse di ingresso con apice contiene le 50 cifre alte (normalmente 0).',
+  ex:[{prog:'N1 10000\nN2 43\n÷\nL1\nL2\nS3\'\nS4\nP\nH',desc:'Quoziente 232 nella colonna 3, resto 24 nella colonna 4; stampa 232.'}]}]},
+{g:'Schede di scorrimento',items:[
+ {sym:'<',syntax:'<n',name:'Scorrimento a sinistra (step up)',def:'Sposta di n posti a sinistra le cifre del numero caricato sul primo asse di ingresso: lo moltiplica per 10<sup>n</sup>.',
+  expl:'Si scrive dopo il primo L e prima del secondo. Sono ammessi valori di n da 0 a 100. Se le cifre superano le 50 posizioni passano sull\'asse di ingresso con apice (servono per divisioni con precisione).',
+  ex:[{prog:'N1 345\nN0 0\n+\nL1\n<2\nL0\nP\nH',desc:'345 diventa 34500: stampa 34500.'}]},
+ {sym:'>',syntax:'>n',name:'Scorrimento a destra (step down)',def:'Sposta di n posti a destra le cifre dell\'uscita: la divide per 10<sup>n</sup> (le cifre perse sono scartate).',
+  expl:'Si scrive dopo il calcolo e prima di S. Agisce sull\'uscita (la normale e quella con apice insieme, come un numero solo di 100 cifre).',
+  ex:[{prog:'N1 12345\nN2 100\n×\nL1\nL2\n>2\nS3\nH',desc:'12345 × 100 = 1234500; scorrendo di 2 posti a destra resta 12345.'}]}]},
+{g:'Schede di salto',items:[
+ {sym:'CF+',syntax:'CF+ n   oppure   CF+ etichetta',name:'Salta avanti sempre',def:'Sposta il lettore in avanti di n schede, senza condizioni.',
+  expl:'Il lettore, dopo aver letto la scheda di salto, è già sulla scheda successiva: <code>CF+ 2</code> salta le due schede che seguono. Con un\'etichetta non devi contare: il lettore va alla prima scheda dopo l\'etichetta. I commenti e le etichette non sono schede e non si contano.',
+  ex:[{prog:'N1 1\nCF+ 1\nN1 99\nP\nH',desc:'La scheda N1 99 viene saltata; la colonna 1 resta 1.'}]},
+ {sym:'CF?',syntax:'CF? n   oppure   CF? etichetta',name:'Salta avanti se la leva è accesa',def:'Come CF+, ma salta solo se la leva di run-up è accesa. Altrimenti il lettore va avanti normalmente.',
+  expl:'La leva si legge, ma non si spegne: resta com\'era fino al prossimo calcolo di un\'addizione, sottrazione, moltiplicazione o divisione.',
+  ex:[{prog:'N1 3\nN2 5\n-\nL1\nL2\nCF? neg\nN9 111\nH\n:neg\nN9 222\nH',desc:'3 − 5 è negativo: la leva si accende e il lettore salta alla scheda dopo :neg. La colonna 9 vale 222.'}]},
+ {sym:'CB+',syntax:'CB+ n   oppure   CB+ etichetta',name:'Torna indietro sempre',def:'Sposta il lettore indietro di n schede, senza condizioni.',
+  expl:'Si usa per ripetere. Dopo la lettura della scheda di salto il lettore è sulla scheda successiva: <code>CB+ 1</code> rilegge la scheda di salto stessa (ciclo senza fine!), <code>CB+ 2</code> torna alla scheda precedente. Con un\'etichetta il lettore torna alla prima scheda dopo l\'etichetta.',
+  ex:[{prog:'N1 3\nN2 1\nN9 0\n:cima\n+\nL1\nL9\nP\n-\nL1\nL2\nS1\nCF? fine\nCB+ cima\n:fine\nH',desc:'Stampa 3, 2, 1, 0 e si ferma.'}]},
+ {sym:'CB?',syntax:'CB? n   oppure   CB? etichetta',name:'Torna indietro se la leva è accesa',def:'Come CB+, ma solo se la leva è accesa.',
+  expl:'Permette cicli che si ripetono finché una condizione è vera. È più comune usare CF? sopra un CB+, perché la leva si accende quando il segno <b>cambia</b> (cioè alla fine di un conto alla rovescia).',
+  ex:[{prog:'N1 4\nN2 1\nN3 0\n:cima\n+\nL3\nL1\nS3\n-\nL1\nL2\nS1\nCF? fine\nCB+ cima\n:fine\nH',desc:'Somma 4+3+2+1 (+0) nella colonna 3.'}]}]},
+{g:'Schede di azione',items:[
+ {sym:'P',syntax:'P',name:'Stampa',def:'La stampante scrive sulla carta l\'ultimo risultato.',
+  expl:'Dopo + o − stampa l\'uscita; dopo × stampa il prodotto intero (cifre alte e basse insieme); dopo ÷ stampa il quoziente. Ogni P aggiunge una riga.',
+  ex:[{prog:'N1 4\nN2 6\n×\nL1\nL2\nP\n+\nL1\nL2\nP\nH',desc:'Stampa 24 e poi 10.'}]},
+ {sym:'B',syntax:'B',name:'Campanello',def:'Suona il campanello per chiamare l\'addetto.',expl:'Serve per segnalare che il calcolo è finito o che serve un intervento.',ex:[{prog:'B\nH',desc:'Suona il campanello e si ferma.'}]},
+ {sym:'H',syntax:'H',name:'Arresto',def:'Ferma la macchina.',expl:'La macchina si ferma anche quando le schede finiscono, ma H lo dice in modo esplicito, ed è utile prima di un\'etichetta di una seconda parte di programma.',ex:[{prog:'N1 1\nH\nN1 2',desc:'La colonna 1 resta 1: la scheda dopo H non viene letta.'}]}]},
+{g:'Scrivere il programma',items:[
+ {sym:'.',syntax:'.testo   oppure   scheda .testo',name:'Commento',def:'Testo per i lettori umani: la macchina lo ignora.',
+  expl:'Una riga che comincia con un punto è un commento. Un commento può anche seguire una scheda, dopo uno spazio e un punto. I commenti non sono schede.',
+  ex:[{prog:'.Somma 1 + 2\nN1 1 .primo numero\nN2 2 .secondo numero\nH',desc:'Un programma con commenti.'}]},
+ {sym:':',syntax:':nome',name:'Etichetta',def:'Dà un nome a un punto del mazzo, per i salti.',
+  expl:'Il nome ha lettere, cifre e il trattino basso. <code>CF? nome</code> o <code>CB+ nome</code> mandano il lettore alla prima scheda dopo l\'etichetta. Le etichette non sono schede e non si contano. Le etichette sono una comodità di questo simulatore: nelle schede originali (e nei simulatori che le imitano) la scheda di salto contiene un <b>numero</b>, cioè quante schede saltare. Il simulatore conta le schede per te e trasforma l\'etichetta in quel numero; nell\'elenco «schede montate» vedi di quanti posti salta ogni scheda.',
+  ex:[{prog:'N1 1\nCF+ fine\nN1 2\n:fine\nH',desc:'La scheda N1 2 viene saltata.'}]}]}
+];
+
+const GLOSSARY=[
+ ['Magazzino','La memoria: 100 colonne (da 0 a 99), ognuna con un numero fino a 50 cifre (con segno).'],
+ ['Colonna','Un posto del Magazzino che contiene un numero.'],
+ ['Mulino','La parte che calcola. Ha assi di ingresso, assi di uscita e la leva di run-up.'],
+ ['Asse di ingresso','Dove arrivano i numeri da calcolare: primo e secondo. Esiste anche l\'asse di ingresso con apice, per le 50 cifre alte di un dividendo.'],
+ ['Asse di uscita','Dove compare il risultato. L\'uscita con apice contiene le cifre alte di un prodotto o il quoziente di una divisione.'],
+ ['Apice','Il segno \' scritto dopo il numero di una colonna (S3\', L4\') per scegliere l\'asse con apice.'],
+ ['Leva di run-up','Una spia del Mulino che dopo +, −, ×, ÷ si accende in certe situazioni. Le schede CF? e CB? la leggono per decidere se saltare.'],
+ ['Lettore di schede','Legge il programma una scheda alla volta; può saltare avanti o indietro.'],
+ ['Scheda','Una riga del programma: un\'istruzione per la macchina.'],
+ ['Ciclo','Parte del programma che si ripete.'],
+ ['Accumulatore','Una colonna in cui un ciclo mette un po\' alla volta un risultato.']
+];
+
+const LAB_EXAMPLES=[
+ {name:'(scegli un esempio)',prog:null},
+ {name:'Somma 17 + 10',prog:'.Somma 17 + 10\nN1 17\nN2 10\n+\nL1\nL2\nS3\nP\nB\nH',init:{}},
+ {name:'Quoziente e resto (10000 ÷ 43)',prog:'N1 10000\nN2 43\n÷\nL1\nL2\nS3\'\nS4\nP\nH',init:{}},
+ {name:'Valore assoluto',prog:'.Valore assoluto del numero in colonna 1\nN9 0\n+\nL9\nL1\nCF? neg\n+\nL1\nL9\nP\nH\n:neg\n-\nL9\nL1\nP\nH',init:{1:-12}},
+ {name:'Conto alla rovescia',prog:'N2 1\nN9 0\n:cima\n+\nL1\nL9\nP\n-\nL1\nL2\nS1\nCF? fine\nCB+ cima\n:fine\nH',init:{1:5}},
+ {name:'Fattoriale di n',prog:SOLP('P9'),init:{1:15}},
+ {name:'Numeri di Fibonacci',prog:SOLP('P12'),init:{1:15}},
+ {name:'Massimo comun divisore',prog:SOLP('P13'),init:{1:1071,2:462}},
+ {name:'Numero primo?',prog:SOLP('P14'),init:{1:97}}
+];
+function SOLP(id){return (typeof EXERCISES!=='undefined'?EXERCISES.find(e=>e.id===id).solution.prog:'')}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fm=v=>fmt(v).replace('-','−');
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* ---------- stato ---------- */
+const run={busy:false,auto:false,get active(){return this.busy||this.auto}};
+let mode='tut',tutI=0,exI={F:0,P:0},curInit={},asm=null,mach=null,loadedText=null,gen=0,stopReq=false,view=null,selCol=-1;
+let stars={},progs={},hintsUsed=0,solViewed=false,solArmed=false,testI=0,solved=false;
+try{stars=JSON.parse(store.get('ma_stars','{}'))||{}}catch(e){stars={}}
+try{progs=JSON.parse(store.get('ma_progs','{}'))||{}}catch(e){progs={}}
+const exList=s=>EXERCISES.filter(e=>e.series===s);
+const curEx=()=>exList(mode)[exI[mode]];
+const OPSYM={'+':'+','-':'−','*':'×','/':'÷'};
+/* ---------- suoni ---------- */
+const volGain=v=>v<=0?0:Math.pow(10,((v/100)*50-50)/20);
+let sndOn=store.get('ma_snd','1')!=='0',sndVol=parseInt(store.get('ma_vol','70'),10);
+if(!(sndVol>=0&&sndVol<=100))sndVol=70;
+const Snd={ac:null,m:null,noise:null,last:0,
+  init(){
+    if(this.ac)return;
+    let ac;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+    this.ac=ac;const comp=ac.createDynamicsCompressor();this.m=ac.createGain();this.m.connect(comp);comp.connect(ac.destination);this.applyVol();
+    const nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noise=nb;
+  },
+  applyVol(){if(this.m)this.m.gain.value=sndOn?volGain(sndVol):0},
+  resume(){this.init();if(this.ac&&this.ac.state==='suspended')this.ac.resume()},
+  burst(f,q,dur,g,type,delay){
+    const ac=this.ac;if(!ac||!sndOn)return;const t=ac.currentTime+(delay||0);
+    const s=ac.createBufferSource();s.buffer=this.noise;
+    const fl=ac.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q;
+    const gn=ac.createGain();gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.0005,t+dur);
+    s.connect(fl);fl.connect(gn);gn.connect(this.m);s.start(t,Math.random()*.5);s.stop(t+dur+.02);
+  },
+  tone(f,dur,g,type,f2,delay){
+    const ac=this.ac;if(!ac||!sndOn)return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),gn=ac.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(g,t+.004);gn.gain.exponentialRampToValueAtTime(.0005,t+dur);
+    o.connect(gn);gn.connect(this.m);o.start(t);o.stop(t+dur+.02);
+  },
+  tick(k){const now=performance.now();if(now-this.last<26)return;this.last=now;
+    const g=Math.min(.5,.2+.04*(k||1));this.burst(2800+Math.random()*600,2.2,.022,g,'bandpass');this.tone(950,.02,.08,'triangle',700)},
+  ding(){const now=performance.now();if(now-(this._dl||0)<70)return;this._dl=now;
+    this.tone(2349,.38,.22,'sine');this.tone(3322,.24,.12,'sine');this.tone(5240,.12,.06,'sine')},
+  stamp(){this.tone(75,.2,.55,'sine',42);this.burst(300,.8,.14,.45,'lowpass');this.burst(3200,1.5,.03,.3,'highpass',.01)},
+  bell(){[523.25,659.25,783.99,1046.5].forEach((f,k)=>this.tone(f,1.1,.14,'sine',null,k*.13))},
+  buzz(){this.tone(190,.45,.2,'sawtooth',65);this.burst(1400,.6,.4,.12,'highpass')}
+};
+function syncSndUI(){
+  $('snd').textContent='SUONO: '+(sndOn?'ON':'OFF');
+  $('voldb').textContent=sndVol<=0?'muto':Math.round((sndVol/100)*50-50)+' dB';
+}
+$('vol').value=sndVol;syncSndUI();
+$('snd').addEventListener('click',()=>{Snd.resume();sndOn=!sndOn;store.set('ma_snd',sndOn?'1':'0');Snd.applyVol();syncSndUI();$('snd').blur()});
+$('vol').addEventListener('input',e=>{Snd.resume();sndVol=parseInt(e.target.value,10)||0;store.set('ma_vol',String(sndVol));Snd.applyVol();syncSndUI()});
+['click','keydown','pointerdown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>Snd.resume(),{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(Snd.ac){if(document.hidden)Snd.ac.suspend();else Snd.ac.resume()}});
+/* ---------- costruzione del Magazzino ---------- */
+(()=>{let h='';for(let i=0;i<NCOL;i++)h+='<button class="cell" id="cell'+i+'" data-c="'+i+'"><b>'+i+'</b><span>0</span></button>';$('store').innerHTML=h})();
+$('store').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;selCol=+b.dataset.c;renderInsp();document.querySelectorAll('.cell.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});
+function renderInsp(){if(selCol>=0)$('insp').innerHTML='Colonna <b>'+selCol+'</b> = '+fm(view.store[selCol])+(String(view.store[selCol]).replace('-','').length>=10?' <small>('+String(view.store[selCol]).replace('-','').length+' cifre)</small>':'')}
+/* ---------- vista (ciò che si vede; segue gli eventi con un po' di ritardo rispetto alla macchina) ---------- */
+function freshView(){
+  const v={store:new Array(NCOL).fill(0n),A:0n,B:0n,A1:0n,E:0n,E1:0n,lever:false,op:null,paper:[],bells:0,pc:0,run:-1,touched:new Set(Object.keys(curInit).map(Number))};
+  for(const k in curInit)v.store[+k]=BigInt(curInit[k]);return v;
+}
+function syncView(){
+  const m=mach;if(!m)return;
+  view={store:m.store.slice(),A:m.A,B:m.B,A1:m.A1,E:m.E,E1:m.E1,lever:m.lever,op:m.op,paper:m.printed.slice(),bells:m.bells,pc:m.pc,run:-1,touched:new Set(m.touched)};
+}
+function applyEv(ev,m){
+  const v=view;
+  switch(ev.t){
+    case 'num':v.store[ev.col]=ev.val;v.touched.add(ev.col);break;
+    case 'load':v[ev.axis]=ev.val;if(ev.axis==='A')v.A1=m.A1;if(ev.zero)v.store[ev.col]=0n;break;
+    case 'save':v.store[ev.col]=ev.val;v.touched.add(ev.col);break;
+    case 'setop':v.op=ev.op;break;
+    case 'op':v.E=ev.E;v.E1=ev.E1;v.lever=ev.lever;break;
+    case 'shift':if(ev.dir==='<'){v.A=ev.A;v.A1=ev.A1}else{v.E=ev.E;v.E1=ev.E1}break;
+    case 'print':v.paper.push(fmt(ev.val));break;
+    case 'bell':v.bells++;break;
+  }
+}
+function renderStore(){
+  for(let i=0;i<NCOL;i++){
+    const b=$('cell'+i),sp=b.lastChild,val=view.store[i],s=fm(val),short=s.length>6?s.slice(0,5)+'…':s;
+    if(sp.textContent!==short)sp.textContent=short;
+    const t=s;if(b.title!==t)b.title='Colonna '+i+' = '+t;
+    b.classList.toggle('nz',val!==0n);
+  }
+  renderInsp();
+}
+function renderPlates(){
+  [['pA1','A1'],['pA','A'],['pB','B'],['pE','E'],['pE1','E1']].forEach(p=>{const sp=$(p[0]).lastChild,s=fm(view[p[1]]);if(sp.textContent!==s)sp.textContent=s});
+  $('opsym').textContent=view.op?OPSYM[view.op]:'–';
+  $('lever').classList.toggle('on',view.lever);$('lever').lastChild.textContent='LEVA DI RUN-UP: '+(view.lever?'ACCESA':'SPENTA');
+}
+function renderPaper(){
+  const p=$('paper'),h=view.paper.map(s=>'<div>'+esc(s.replace('-','−'))+'</div>').join('');
+  if(p.dataset.n!==String(view.paper.length)){p.innerHTML=h;p.dataset.n=view.paper.length;p.scrollTop=p.scrollHeight}
+  const n=view.bells;$('bellb').textContent='CAMPANELLO: '+n+(n===1?' squillo':' squilli');
+}
+function renderPtr(){
+  document.querySelectorAll('#deck .dk.next,#deck .dk.run').forEach(x=>x.classList.remove('next','run'));
+  const d=$('deck');let el=null;
+  if(view.run>=0){el=$('dk'+view.run);if(el)el.classList.add('run')}
+  else if(mach&&!mach.done&&view.pc>=0){el=$('dk'+view.pc);if(el)el.classList.add('next')}
+  if(el){const top=el.offsetTop-d.offsetTop;if(top<d.scrollTop||top+el.offsetHeight>d.scrollTop+d.clientHeight)d.scrollTop=Math.max(0,top-d.clientHeight/2)}
+}
+function renderStat(){
+  const m=mach;let s='FERMA';
+  if(run.active)s='IN FUNZIONE';else if(m&&m.error)s='ERRORE';else if(m&&m.done)s='FINITA';else if(m)s='IN ATTESA DI UNA SCHEDA';
+  $('stat').innerHTML='&#9881; '+s;$('info').textContent='schede eseguite: '+(m?m.count:0);
+}
+function renderAll(){renderStore();renderPlates();renderPaper();renderPtr();renderStat()}
+function renderDeck(){
+  const d=$('deck');
+  if(!asm||!asm.cards.length){d.innerHTML='<div class="dkempty">'+(asm&&asm.errors.length?'Ci sono errori: correggi le schede.':'Nessuna scheda: scrivi il programma nella casella sopra.')+'</div>';return}
+  const byIdx={};for(const k in asm.labels){(byIdx[asm.labels[k]]=byIdx[asm.labels[k]]||[]).push(k)}
+  let h='';
+  asm.cards.forEach((c,i)=>{
+    (byIdx[i]||[]).forEach(l=>{h+='<div class="dk lb">:'+esc(l)+'</div>'});
+    let extra='';if(c.k==='C')extra=' <small>→ '+(c.target>=asm.cards.length?'fine mazzo':'scheda '+(c.target+1))+'</small>';
+    h+='<div class="dk" id="dk'+i+'"><i>'+(i+1)+'</i><code>'+esc(c.src)+'</code>'+extra+'</div>';
+  });
+  (byIdx[asm.cards.length]||[]).forEach(l=>{h+='<div class="dk lb">:'+esc(l)+'</div>'});
+  d.innerHTML=h;d.scrollTop=0;
+}
+/* ---------- messaggi ---------- */
+function setMsg(t,cls){const m=$('msg');m.textContent=t;m.className='msg'+(cls?' '+cls:'')}
+function setOp(h){$('opline').innerHTML=h}
+function showErrors(errs){$('errs').innerHTML=errs.map(e=>'Riga '+e.line+': '+esc(e.msg)).join('<br>')}
+function gutter(){const n=Math.max(1,$('prog').value.split('\n').length);let s='';for(let i=1;i<=n;i++)s+=i+'\n';$('gut').textContent=s.trimEnd();$('gut').scrollTop=$('prog').scrollTop}
+/* ---------- macchina: caricamento, azzeramento ---------- */
+function killTokens(){document.querySelectorAll('.tok').forEach(t=>t.remove())}
+function resetMachine(keepMsg){
+  gen++;run.busy=false;run.auto=false;stopReq=false;killTokens();
+  mach=null;loadedText=null;
+  const text=$('prog').value;asm=assemble(text);showErrors(asm.errors);
+  view=freshView();renderDeck();renderAll();setOp('');if(!keepMsg)setMsg('');refreshBtns();
+}
+function ensureLoaded(){
+  const text=$('prog').value;
+  if(mach&&loadedText===text)return true;
+  asm=assemble(text);showErrors(asm.errors);
+  if(asm.errors.length){setMsg('Ci sono errori nelle schede: correggili (vedi l’elenco sotto la casella).','err');Snd.buzz();renderDeck();return false}
+  if(!asm.cards.length){setMsg('Il mazzo è vuoto: scrivi almeno una scheda.','err');return false}
+  mach=new Machine(asm.cards,curInit);loadedText=text;syncView();renderDeck();renderAll();return true;
+}
+function refreshBtns(){
+  const act=run.active;
+  $('stepb').disabled=act;$('autob').disabled=act;$('fastb').disabled=act;$('stopb').disabled=!act;
+  renderStat();
+}
+function finishMsg(m){
+  if(m.error){setMsg(m.error,'err');return}
+  const ex=(mode==='F'||mode==='P')?' Premi VERIFICA per controllare l’esercizio.':'';
+  if(m.haltCard)setMsg('Programma terminato dalla scheda H dopo '+m.count+' schede.'+ex,'ok');
+  else setMsg('Schede finite dopo '+m.count+' schede: la macchina si ferma (manca la scheda H, ma non è un errore).'+ex,'ok');
+}
+/* ---------- animazione ---------- */
+const tokens=new Set();
+const plateId=a=>({A1:'pA1',A:'pA',B:'pB',E:'pE',E1:'pE1'})[a];
+function fly(fromEl,toEl,text,ms){
+  return new Promise(res=>{
+    if(!fromEl||!toEl||ms<80){res();return}
+    const a=fromEl.getBoundingClientRect(),b=toEl.getBoundingClientRect();
+    const t=document.createElement('div');t.className='tok';t.textContent=text.length>14?text.slice(0,12)+'…':text;document.body.appendChild(t);
+    const w=t.offsetWidth,h=t.offsetHeight,ax=a.left+a.width/2-w/2,ay=a.top+a.height/2-h/2,bx=b.left+b.width/2-w/2,by=b.top+b.height/2-h/2;
+    let an;try{an=t.animate([{transform:'translate('+ax+'px,'+ay+'px) scale(.8)',opacity:.2},{transform:'translate('+ax+'px,'+ay+'px) scale(1.05)',opacity:1,offset:.15},{transform:'translate('+bx+'px,'+by+'px) scale(1)',opacity:1,offset:.9},{transform:'translate('+bx+'px,'+by+'px) scale(.8)',opacity:0}],{duration:ms,easing:'ease-in-out',fill:'forwards'})}catch(e){t.remove();res();return}
+    tokens.add(t);const done=()=>{t.remove();tokens.delete(t);res()};an.onfinish=done;an.oncancel=done;
+  });
+}
+function flash(el){if(!el)return;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),650)}
+function flight(ev,pc,m,ms){
+  switch(ev.t){
+    case 'num':return fly($('dk'+pc),$('cell'+ev.col),fm(ev.val),ms);
+    case 'load':return fly($('cell'+ev.col),$(plateId(ev.axis)),fm(ev.val),ms);
+    case 'save':return fly($(plateId(ev.axis)),$('cell'+ev.col),fm(ev.val),ms);
+    case 'print':return fly($(m.last==='E'?'pE':'pE1'),$('paper'),fm(ev.val),ms);
+  }
+  return Promise.resolve();
+}
+function afterEv(ev){
+  switch(ev.t){
+    case 'num':case 'save':flash($('cell'+ev.col));Snd.tick(2);break;
+    case 'load':flash($(plateId(ev.axis)));Snd.tick(2);if(ev.zero)flash($('cell'+ev.col));break;
+    case 'setop':Snd.tick(1);break;
+    case 'op':flash($('pE'));flash($('pE1'));Snd.tick(3);break;
+    case 'shift':flash($(ev.dir==='<'?'pA':'pE'));Snd.tick(2);break;
+    case 'jump':Snd.tick(1);break;
+    case 'print':flash($('paper'));Snd.stamp();break;
+    case 'bell':flash($('bellb'));Snd.ding();break;
+    case 'error':Snd.buzz();break;
+  }
+}
+/* esecuzione animata di una scheda */
+async function doCard(){
+  if(!ensureLoaded())return false;
+  const m=mach,g=gen;
+  if(m.done){finishMsg(m);return false}
+  const pc=m.pc,card=m.cards[pc];
+  run.busy=true;refreshBtns();
+  const evs=m.step(),body=evs.filter(e=>e.t!=='read');
+  view.run=pc;renderPtr();
+  const T=run.auto?500:1400;   /* durata di una scheda: 1,4 s da sola, 0,5 s in ESEGUI */
+  const lines=['<div class="cardline">Scheda <b>'+(pc+1)+'</b> letta: <code>'+esc(card.src)+'</code></div>'];
+  setOp(lines.join(''));Snd.tick(1);
+  const slot=T/Math.max(1,body.length);
+  for(const ev of body){
+    lines.push('<div>'+esc(describe(ev,m))+'</div>');setOp(lines.join(''));
+    const t0=performance.now();
+    await flight(ev,pc,m,slot*.7);
+    if(g!==gen)return false;
+    applyEv(ev,m);renderPlates();renderStore();renderPaper();afterEv(ev);
+    const rest=slot-(performance.now()-t0);if(rest>0)await sleep(rest);
+    if(g!==gen)return false;
+  }
+  syncView();renderAll();
+  run.busy=false;
+  if(m.error)setMsg(m.error,'err');else if(m.done)finishMsg(m);
+  refreshBtns();return true;
+}
+async function stepClick(){
+  if(run.active)return;
+  if(mode==='ref')return;
+  if(mach&&mach.done&&loadedText===$('prog').value){finishMsg(mach);if(!mach.error)setMsg('La macchina si è fermata. Premi AZZERA per ricominciare.');return}
+  setMsg('');await doCard();
+}
+async function autoClick(){
+  if(run.active||mode==='ref')return;
+  if(!ensureLoaded())return;
+  if(mach.done){setMsg('La macchina si è fermata. Premi AZZERA per ricominciare.');return}
+  setMsg('');run.auto=true;stopReq=false;const g=gen;refreshBtns();
+  while(run.auto&&mach&&!mach.done&&g===gen&&!stopReq){const ok=await doCard();if(!ok)break}
+  if(g===gen){run.auto=false;refreshBtns()}
+}
+function fastClick(){
+  if(run.active||mode==='ref')return;
+  if(!ensureLoaded())return;
+  const m=mach;if(m.done){setMsg('La macchina si è fermata. Premi AZZERA per ricominciare.');return}
+  m.run();syncView();renderAll();Snd.tick(2);
+  setOp('<div class="cardline">Corsa rapida</div><div>La macchina ha eseguito il programma senza animazione: '+m.count+' schede.</div>');
+  if(m.error)Snd.buzz();
+  if(m.printed.length)Snd.stamp();
+  finishMsg(m);refreshBtns();
+}
+$('stepb').onclick=stepClick;$('autob').onclick=autoClick;$('fastb').onclick=fastClick;
+$('stopb').onclick=()=>{stopReq=true;run.auto=false;refreshBtns()};
+$('resetb').onclick=()=>resetMachine();
+document.addEventListener('keydown',e=>{
+  if(e.code!=='Space'||e.ctrlKey||e.altKey||e.metaKey)return;
+  const t=e.target,tn=t&&t.tagName;if(/INPUT|TEXTAREA|SELECT|BUTTON/.test(tn))return;
+  e.preventDefault();stepClick();
+});
+$('prog').addEventListener('input',()=>{gutter();saveText();resetMachine()});
+$('prog').addEventListener('scroll',()=>{$('gut').scrollTop=$('prog').scrollTop});
+/* ---------- dati iniziali ---------- */
+function parseInit(s){
+  const o={},bad=[];
+  s.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
+    const m=/^(?:col(?:onna)?\s*)?(\d+)\s*=\s*([+\-−]?\d+)$/i.exec(p);
+    if(!m){bad.push(p);return}
+    const c=+m[1],v=BigInt(m[2].replace('−','-'));
+    if(c>=NCOL||abs(v)>=LIM){bad.push(p);return}
+    o[c]=v.toString();
+  });
+  return {o,bad};
+}
+const initText=o=>Object.keys(o).length?Object.keys(o).map(k=>'colonna '+k+' = '+fm(BigInt(o[k]))).join(', '):'tutte le colonne valgono 0';
+function renderInit(){
+  const il=$('initline');
+  if(mode==='lab'){
+    il.innerHTML='<label class="lab">DATI INIZIALI NEL MAGAZZINO (colonna=numero, separati da virgola) <input type="text" id="initin" value="'+esc(Object.keys(curInit).map(k=>k+'='+curInit[k]).join(', '))+'" placeholder="per esempio: 1=15, 2=-7"></label>';
+    $('initin').addEventListener('change',e=>{const r=parseInit(e.target.value);if(r.bad.length){setMsg('Non capisco: «'+r.bad.join('», «')+'». Scrivi per esempio 1=15, 2=-7.','err');return}curInit=r.o;store.set('ma_labinit',JSON.stringify(curInit));resetMachine()});
+  }else if(mode==='ref')il.innerHTML='';
+  else il.innerHTML='<b>Dati iniziali:</b> '+esc(initText(curInit))+'.';
+}
+/* ---------- testi del programma per modo ---------- */
+const edKey=()=>mode==='lab'?'lab':(mode==='F'||mode==='P')?curEx().id:null;
+function saveText(){const k=edKey();if(!k)return;progs[k]=$('prog').value;store.set('ma_progs',JSON.stringify(progs))}
+function setProg(t){$('prog').value=t;gutter()}
+/* ---------- schede (viste) ---------- */
+function setMode(m){
+  if(m===mode&&$('side').dataset.ready)return;
+  if($('prog'))saveText();
+  mode=m;$('side').dataset.ready='1';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('cur',b.dataset.m===m));
+  const isRef=m==='ref';
+  $('stage').hidden=isRef;$('refview').hidden=!isRef;$('main').classList.toggle('two',!isRef);$('main').classList.toggle('t',m==='tut');
+  $('levels').hidden=!(m==='F'||m==='P');
+  clearHints();killTokens();
+  if(m==='tut')showTut();else if(m==='F'||m==='P')showEx();else if(m==='lab')showLab();else showRef();
+}
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+function clearHints(){hintsUsed=0;solViewed=false;solArmed=false;solved=false}
+/* tutorial */
+function showTut(){
+  const s=TUTORIAL[tutI],n=TUTORIAL.length;
+  let dots='';for(let i=0;i<n;i++)dots+='<i class="'+(i===tutI?'cur':'')+'"></i>';
+  $('side').innerHTML='<h3>Tutorial · passo '+(tutI+1)+' di '+n+': '+esc(s.t)+'</h3><div class="dots">'+dots+'</div>'+s.h+
+   '<div class="row"><button id="tprev" '+(tutI===0?'disabled':'')+'>&#9664; PRECEDENTE</button>'+(s.last?'<button id="tgoF">VAI AGLI ESERCIZI &#9654;</button>':'<button id="tnext">SUCCESSIVO &#9654;</button>')+'</div>';
+  curInit=s.demo?Object.assign({},s.demo.init||{}):{};
+  setProg(s.demo?s.demo.prog:'');
+  renderInit();resetMachine();
+  if(!s.demo)setOp('<div>Questo passo non ha un programma: leggi il testo e passa al successivo.</div>');
+  $('tprev').onclick=()=>{tutI--;showTut()};
+  if($('tnext'))$('tnext').onclick=()=>{tutI++;showTut()};
+  if($('tgoF'))$('tgoF').onclick=()=>setMode('F');
+}
+document.getElementById('side').addEventListener('mouseover',e=>{const li=e.target.closest('[data-box]');if(li&&$(li.dataset.box))$(li.dataset.box).classList.add('hl')});
+document.getElementById('side').addEventListener('mouseout',e=>{const li=e.target.closest('[data-box]');if(li&&$(li.dataset.box))$(li.dataset.box).classList.remove('hl')});
+document.getElementById('side').addEventListener('click',e=>{const li=e.target.closest('[data-box]');if(!li)return;const b=$(li.dataset.box);if(!b)return;
+  document.querySelectorAll('.box.hl').forEach(x=>x.classList.remove('hl'));b.classList.add('hl');setTimeout(()=>b.classList.remove('hl'),2500);
+  b.scrollIntoView({block:'nearest',behavior:'smooth'})});
+/* esercizi */
+const starTxt=n=>n?'★'.repeat(n)+'☆'.repeat(3-n):'';
+function buildLevels(){
+  $('levels').innerHTML=exList(mode).map((e,i)=>'<button data-i="'+i+'" class="'+(i===exI[mode]?'cur ':'')+(stars[e.id]?'done':'')+'" title="'+esc(e.title)+'">'+e.id+'</button>').join('');
+}
+document.getElementById('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;saveText();exI[mode]=+b.dataset.i;clearHints();showEx()});
+function showEx(){
+  const ex=curEx();buildLevels();
+  testI=0;curInit=Object.assign({},ex.tests[0].init);
+  const opts=ex.tests.map((t,i)=>'<option value="'+i+'">Prova '+(i+1)+': '+esc(initText(t.init))+'</option>').join('');
+  $('side').innerHTML='<h3>'+ex.id+' · '+esc(ex.title)+(stars[ex.id]?' <span class="stars">'+starTxt(stars[ex.id])+'</span>':'')+'</h3>'+ex.text+
+   '<div class="row"><label class="lab">DATI DI PROVA <select id="testsel">'+opts+'</select></label></div>'+
+   '<div class="row"><button id="hintb">SUGGERIMENTO</button><button id="verb">VERIFICA</button><button id="solb">SOLUZIONE</button><button id="nextb" hidden>ESERCIZIO SUCCESSIVO &#9654;</button></div>'+
+   '<div class="hint" id="hints"></div><div id="solbox"></div>';
+  $('testsel').onchange=e=>{testI=+e.target.value;curInit=Object.assign({},ex.tests[testI].init);renderInit();resetMachine()};
+  $('hintb').onclick=()=>{
+    if(hintsUsed>=ex.hints.length){$('hints').innerHTML+='<br>Non ci sono altri suggerimenti. Puoi guardare la soluzione.';return}
+    hintsUsed++;$('hints').innerHTML=ex.hints.slice(0,hintsUsed).map((h,i)=>'<div><b>Suggerimento '+(i+1)+'.</b> '+esc(h)+'</div>').join('');
+  };
+  $('verb').onclick=verify;
+  $('solb').onclick=()=>{
+    if(!solViewed&&!solArmed){solArmed=true;$('solbox').innerHTML='<p class="msg">Se guardi la soluzione, questo esercizio vale al massimo 1 stella. Premi ancora SOLUZIONE per vederla.</p>';return}
+    solViewed=true;solArmed=false;
+    $('solbox').innerHTML='<p><b>Una soluzione possibile:</b></p><pre>'+esc(ex.solution.prog)+'</pre><p>'+esc(ex.solution.note)+'</p><div class="row"><button id="usesol">COPIA NELLA CASELLA</button></div>';
+    $('usesol').onclick=()=>{setProg(ex.solution.prog);saveText();resetMachine()};
+  };
+  $('nextb').onclick=()=>{const l=exList(mode);if(exI[mode]<l.length-1){exI[mode]++;clearHints();showEx()}};
+  setProg(progs[ex.id]||'');renderInit();resetMachine();
+  setMsg('');
+}
+function verify(){
+  const ex=curEx(),text=$('prog').value;
+  const a=assemble(text);showErrors(a.errors);
+  if(a.errors.length){setMsg('Ci sono errori nelle schede: correggili prima di verificare.','err');Snd.buzz();return}
+  if(!a.cards.length){setMsg('Il mazzo è vuoto.','err');return}
+  for(let i=0;i<ex.tests.length;i++){
+    const r=checkTest(text,ex.tests[i],ex);
+    if(r){
+      testI=i;$('testsel').value=String(i);curInit=Object.assign({},ex.tests[i].init);renderInit();resetMachine(true);
+      setMsg('Non ancora. Con i dati della prova '+(i+1)+' ('+initText(ex.tests[i].init)+'): '+r+'. Ho caricato questi dati: eseguilo passo passo per capire dove sbaglia.','err');Snd.buzz();return}
+  }
+  const s=solViewed?1:Math.max(1,3-hintsUsed);
+  stars[ex.id]=Math.max(stars[ex.id]||0,s);store.set('ma_stars',JSON.stringify(stars));
+  solved=true;Snd.bell();buildLevels();
+  setMsg('Esercizio risolto: tutte le '+ex.tests.length+' prove superate. '+starTxt(s)+(s<3?' (le stelle diminuiscono se usi suggerimenti o soluzione)':''),'ok');
+  const l=exList(mode);if(exI[mode]<l.length-1)$('nextb').hidden=false;
+  const h3=$('side').querySelector('h3');if(h3&&!h3.querySelector('.stars'))h3.insertAdjacentHTML('beforeend',' <span class="stars">'+starTxt(stars[ex.id])+'</span>');
+}
+/* laboratorio */
+function showLab(){
+  $('side').innerHTML='<h3>Laboratorio</h3><p>Qui scrivi un programma qualsiasi e lo provi. Puoi partire da un esempio. Con <b>ESEGUI UNA SCHEDA</b> (o la barra spaziatrice) vai avanti di una scheda per volta; con <b>ESEGUI</b> la macchina va da sola; con <b>CORSA RAPIDA</b> arriva subito alla fine.</p>'+
+   '<div class="row"><select id="labsel">'+LAB_EXAMPLES.map((e,i)=>'<option value="'+i+'">'+esc(e.name)+'</option>').join('')+'</select><button id="labgo">CARICA</button></div>'+
+   '<p class="note">I dati iniziali del Magazzino si scrivono nella casella sopra il programma. Il Repertorio spiega tutte le schede.</p>';
+  $('labgo').onclick=()=>{const e=LAB_EXAMPLES[+$('labsel').value];if(!e.prog)return;curInit=Object.assign({},e.init||{});store.set('ma_labinit',JSON.stringify(curInit));setProg(e.prog);saveText();renderInit();resetMachine()};
+  try{curInit=JSON.parse(store.get('ma_labinit','{}'))||{}}catch(e){curInit={}}
+  setProg(progs.lab!==undefined?progs.lab:LAB_EXAMPLES[1].prog);renderInit();resetMachine();
+}
+/* repertorio */
+function tryExample(prog,init){
+  setMode('lab');curInit=Object.assign({},init||{});store.set('ma_labinit',JSON.stringify(curInit));setProg(prog);saveText();renderInit();resetMachine();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+const exStore=[];
+function showRef(){
+  exStore.length=0;
+  let idx='',body='';
+  REF_GROUPS.forEach((g,gi)=>{
+    body+='<h2 style="margin-top:18px">'+esc(g.g.toUpperCase())+'</h2>';
+    g.items.forEach((it,ii)=>{
+      const id='r'+gi+'_'+ii;
+      idx+='<tr><td><a href="#'+id+'"><code>'+esc(it.sym)+'</code></a></td><td><code>'+esc(it.syntax.replace(/\s{2,}/g,'  '))+'</code></td><td>'+esc(it.name)+'</td><td>'+it.def+'</td></tr>';
+      body+='<div class="it" id="'+id+'" data-s="'+esc((it.sym+' '+it.syntax+' '+it.name+' '+it.def).toLowerCase())+'"><h3><code>'+esc(it.sym)+'</code> '+esc(it.name)+'</h3>'+
+       '<h4>FORMA</h4><p><code>'+esc(it.syntax)+'</code></p><h4>DEFINIZIONE</h4><p>'+it.def+'</p><h4>SPIEGAZIONE</h4><p>'+it.expl+'</p><h4>ESEMPI</h4>'+
+       it.ex.map(x=>{exStore.push(x);return '<pre>'+esc(x.prog)+'</pre><p>'+esc(x.desc)+(x.init&&Object.keys(x.init).length?' <i>(dati iniziali: '+esc(initText(x.init))+')</i>':'')+'</p><div class="row"><button data-ex="'+(exStore.length-1)+'">PROVA NEL LABORATORIO</button></div>'}).join('')+'</div>';
+    });
+  });
+  const gl='<h2 style="margin-top:18px">GLOSSARIO</h2><div class="tbl"><table>'+GLOSSARY.map(x=>'<tr><td><b>'+esc(x[0])+'</b></td><td>'+esc(x[1])+'</td></tr>').join('')+'</table></div>';
+  $('refview').innerHTML='<div class="panel"><h3>Repertorio delle schede</h3>'+
+   '<p>Qui trovi tutte le schede del linguaggio, ciascuna con definizione, spiegazione ed esempi. Ogni esempio si può provare nel Laboratorio.</p>'+
+   '<h4 style="font:600 11px ui-monospace,monospace;color:#c79a56;letter-spacing:.08em;margin:10px 0 2px">REGOLE GENERALI</h4><ul>'+
+   '<li>Il programma è un mazzo di schede: <b>una scheda per riga</b>, lette dall’alto in basso.</li>'+
+   '<li>Le lettere maiuscole e minuscole sono uguali: <code>L1</code> e <code>l1</code> sono la stessa scheda.</li>'+
+   '<li>Le colonne del Magazzino vanno da <b>0 a 99</b>. I numeri hanno al massimo <b>50 cifre</b> e possono essere negativi.</li>'+
+   '<li>Una riga che comincia con un <b>punto</b> è un commento. Anche il testo dopo « .» (spazio e punto) alla fine di una scheda è un commento.</li>'+
+   '<li>Per calcolare: <b>scheda operazione</b>, poi <b>L</b> del primo numero, poi <b>L</b> del secondo: il calcolo parte al secondo L. Il risultato si salva con <b>S</b>.</li>'+
+   '<li>La macchina si ferma con la scheda <b>H</b>, quando le schede sono finite, in caso di errore, oppure dopo 200000 schede eseguite (probabile ciclo senza fine).</li></ul>'+
+   '<div class="row"><label class="lab">CERCA <input type="text" id="refq" placeholder="es.: salto, stampa"></label></div></div>'+
+   '<div class="panel"><h3>Elenco rapido</h3><div class="tbl"><table><tr><th>SCHEDA</th><th>FORMA</th><th>NOME</th><th>CHE COSA FA</th></tr>'+idx+'</table></div></div>'+body+'<div class="panel">'+gl.replace('<h2 style="margin-top:18px">GLOSSARIO</h2>','<h3>Glossario</h3>')+'</div>';
+  $('refq').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#refview .it').forEach(d=>{d.hidden=q&&!d.dataset.s.includes(q)})};
+}
+document.getElementById('refview').addEventListener('click',e=>{const b=e.target.closest('button[data-ex]');if(!b)return;const x=exStore[+b.dataset.ex];tryExample(x.prog,x.init)});
+/* ---------- avvio ---------- */
+window.__ma={get mach(){return mach},get view(){return view},get mode(){return mode},setMode,doCard,fastClick,autoClick,verify,resetMachine,setProg,get stars(){return stars}};
+setMode('tut');
+})();
+</script>
+</body>
+</html>
