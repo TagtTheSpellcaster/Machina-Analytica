@@ -6,6 +6,8 @@
 
 Machina N° 011 della serie **OFFICINA DEGLI ENIGMI**. Emulatore didattico, in un unico file HTML, della Macchina Analitica di Charles Babbage: una macchina programmabile con schede, con un linguaggio di tipo assembly. Il linguaggio è ispirato a quello di Fourmilab (Analytical Engine emulator) e di 101 Computing, semplificato per l'insegnamento.
 
+[Puoi usarla qui](https://tagtthespellcaster.github.io/Machina-Analytica/)
+
 ## Contenuto
 
 - **Tutorial**: nove passi, con programmi dimostrativi eseguibili scheda per scheda.
